@@ -38,7 +38,6 @@ $('signin').onclick=async()=>{
 };
 const ready=api('status').then(data=>{
  state=data;$('account').textContent=state.connected?'Google সংযুক্ত':state.configured?'Google-এ সাইন ইন':'Google Calendar';
- if(state.vision)$('method').value='cloud';
 }).catch(()=>{});
 if(params.get('auth')==='failed')msg('Google সংযোগ হয়নি। অনুমোদিত অ্যাকাউন্ট দিয়ে চেষ্টা করুন।');
 const newCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
@@ -145,6 +144,17 @@ function privacy(){
 }
 $('method').onchange=privacy;ready.then(privacy);
 async function localOCR(src){
+ let timer;
+ try{
+  return await Promise.race([recognize(src),new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(Error('লেখা পড়তে বেশি সময় লাগছে। ইন্টারনেট পরীক্ষা করুন।')),60000);
+  })]);
+ }catch(e){
+  if(worker){worker.terminate();worker=null}
+  throw e;
+ }finally{clearTimeout(timer)}
+}
+async function recognize(src){
  if(!worker){
   if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='/ocr/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.append(s)});
   const path=location.origin+'/ocr/';

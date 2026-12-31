@@ -1,0 +1,41 @@
+# খাতা ২০২৭
+
+বাংলাদেশের A1 দেয়াল ক্যালেন্ডার থেকে হাতে লেখা নোট স্ক্যান করার বাংলা ওয়েব অ্যাপ। Android-এ Chrome এবং iPhone-এ Safari দিয়ে খুলুন।
+
+## প্রিন্ট ও স্ক্যান
+
+| লেআউট | প্রিন্ট | সম্পাদনা |
+| --- | --- | --- |
+| মাস ওপরে, বার বাঁয়ে | [PDF](public/Khata-2027-columns.pdf) | [PowerPoint](print/Khata-2027-columns.pptx) · [VectorCraft](print/Khata-2027-columns.vectorcraft) |
+| মাস বাঁয়ে, বার ওপরে | [PDF](public/Khata-2027-rows.pdf) | [PowerPoint](print/Khata-2027-rows.pptx) · [VectorCraft](print/Khata-2027-rows.vectorcraft) |
+
+১. A1 landscape, 841 × 594 mm, actual size-এ প্রিন্ট করুন। চারটি কালো চিহ্ন যেন কাটা না যায়। সম্পাদনার সময় ঘর, QR আর চিহ্নের অবস্থান অপরিবর্তিত রাখুন।
+
+২. কালো বা গাঢ় নীল কলমে তারিখের পাশে খালি অংশে লিখুন। লাল কালি, ঘরের কিনারা আর ছুটির নামের ওপর লেখা এড়িয়ে চলুন। সময় স্পষ্ট করে লিখুন, যেমন “বিকেল ৪:৩০ মিটিং”।
+
+৩. QR থেকে [স্ক্যানার](https://calendar.jahin.tech) খুলুন। পুরো পাতার জন্য ফোন আড়াআড়ি ধরুন। বছরটি ওপরের বাঁ দিকে রেখে চারটি চিহ্নসহ সোজা ছবি নিন। সবুজ রেখা না মিললে চিহ্নগুলো আবার দেখিয়ে দিন। ছোট লেখার জন্য “একটি ঘর” বেছে তারিখ দিয়ে কাছ থেকে ছবি নিন।
+
+৪. একবারে ১–৮টি ঘর বাছুন। বাদ পড়া তারিখ নিজে যোগ করুন। বাংলা ও ইংরেজি পড়ার পর ছবির সঙ্গে প্রতিটি ফল মিলিয়ে নিন। একই ঘরে একাধিক কাজ থাকলে আরও ইভেন্ট যোগ করুন। সময় ঢাকা অনুযায়ী। সময় না দিলে সারাদিনের ইভেন্ট হবে।
+
+৫. Google সংযোগ ছাড়াই “Google Calendar-এ খুলুন” চাপলে পূরণ করা ফর্ম আসবে। সেখানে Save চাপুন। এই মোডে আগের ইভেন্ট খোঁজা বা বদলানো যায় না। সরাসরি সংযোগ চালু থাকলে স্ক্যানের **আগে** সাইন ইন করুন। “Calendar-এর সঙ্গে মিলিয়ে নিন” চাপলে একই দিনের ইভেন্ট যাচাই হবে। নতুন ইভেন্ট সেভ করুন অথবা খাতা দিয়ে আগে তৈরি করা উপযুক্ত ইভেন্ট বেছে পরিবর্তন করুন। একই নাম, শুরু ও শেষ সময়ের ইভেন্ট পুনরায় যোগ হয় না। কাগজে মুছলে বা কেটে দিলে Google থেকে কিছুই নিজে মুছে যাবে না।
+
+## Vercel ও Google সেটআপ
+
+[GitHub](https://github.com/shahriarjahin/khata-wallscan-2027) এর main শাখা [Vercel প্রকল্পে](https://vercel.com/shahriarjahins-projects/khata-wallscan-2027) যুক্ত। ক্লায়েন্ট public/ থেকে চলে। api/khata.js সার্ভারে চলে। GitHub Pages একা এই API চালাতে পারে না।
+
+- Cloudflare-এ jahin.tech এর DNS-এ CNAME record দিন। Name `calendar`, Target `dde1fc99eb7f7d10.vercel-dns-017.com`, Proxy `DNS only`। [Domains](https://vercel.com/shahriarjahins-projects/khata-wallscan-2027/settings/domains) থেকে Valid Configuration দেখে দুই মুদ্রিত লিংক পরীক্ষা করুন।
+- [Google Cloud Console](https://console.cloud.google.com/apis/library/calendar-json.googleapis.com) থেকে নিজের প্রজেক্টে Google Calendar API চালু করুন। Google Auth Platform-এ Branding, Audience ও Data Access পূরণ করুন। ব্যক্তিগত Gmail হলে External / Testing বেছে নিজের Google Calendar ইমেইল Test users-এ রাখুন। প্রয়োজনীয় scopes হলো `openid`, `email` এবং `https://www.googleapis.com/auth/calendar.events.owned`।
+- [Clients](https://console.cloud.google.com/auth/clients) থেকে Web application OAuth client বানান। Authorized redirect URI অবশ্যই `https://calendar.jahin.tech/api/khata` হবে। শেষে স্ল্যাশ দেবেন না।
+- [Vercel Environment Variables](https://vercel.com/shahriarjahins-projects/khata-wallscan-2027/settings/environment-variables) এর Production-এ `GOOGLE_CLIENT_ID` ও `GOOGLE_CLIENT_SECRET` দিন। গোপন মান Sensitive রাখুন। এই প্রকল্পে `APP_ORIGIN`, `OWNER_EMAIL` ও `SESSION_SECRET` আগে থেকেই আছে। OWNER_EMAIL অবশ্যই Test user-এর ইমেইল হতে হবে।
+- কঠিন হাতের লেখার জন্য ঐচ্ছিকভাবে [Google AI Studio](https://aistudio.google.com/apikey) থেকে নিজস্ব কী নিয়ে Production-এ Sensitive `GEMINI_API_KEY` দিন। মডেল বদলাতে `GEMINI_MODEL` ব্যবহার করুন। ব্যবহারের আগে নিজস্ব কোটা ও খরচ দেখে নিন।
+- পরিবর্তনগুলো সেভ করে Production-এ Redeploy দিন। https://calendar.jahin.tech/api/khata?action=status খুলে configured যাচাই করুন। লগইনের পরে connected ও ঐচ্ছিকভাবে vision সত্য হবে। প্রথমে একটি পরীক্ষামূলক নোট স্ক্যান করে সময় মিলিয়ে নিন।
+
+## ব্যক্তিগত তথ্য
+
+স্থানীয় OCR ডিফল্ট। ছবি ফোনের ব্রাউজারেই প্রক্রিয়া হয়। বাছাই করে Gemini ব্যবহার করলে শুধু নির্বাচিত অংশগুলো Vercel হয়ে Google-এ যায়। এক ঘরের ছবি বেছে নিলে সেই পুরো ছবিটিই নির্বাচিত অংশ। পড়ায় ভুল হতে পারে, বিশেষত ছোট বা জড়ানো হাতের লেখায়। সেভের আগে যাচাই দরকার। পাতা রিলোড করলে অসংরক্ষিত স্ক্যান চলে যাবে। সরাসরি সংযোগের জন্য স্বল্পমেয়াদি encrypted HttpOnly cookie ব্যবহৃত হয়। API-তে মালিকের যাচাইকৃত ইমেইল ছাড়া অন্য ব্যবহারকারী সেভ করতে পারবেন না। গোপন মান কখনো GitHub, চ্যাট বা public/ ফোল্ডারে রাখবেন না।
+
+## Local development
+
+Node.js 22.9+ দিয়ে `npm run dev` চালিয়ে http://127.0.0.1:4174 খুলুন। `npm test` নেটওয়ার্ক বা Google credentials ছাড়াই চলে। প্রয়োজনে .env.example থেকে .env.local বানান। স্থানীয় OAuth পরীক্ষার জন্য একই origin ও /api/khata callback Google-এ আলাদাভাবে নিবন্ধন করুন। নতুন পরিবেশে SESSION_SECRET অন্তত ৩২ অক্ষরের নিরাপদ দৈব মান দিন।
+
+OCR uses [Tesseract.js](https://github.com/naptha/tesseract.js), [Tesseract.js-core](https://github.com/naptha/tesseract.js-core) and Bengali / English trained data. Bundled licenses are under public/ocr/.

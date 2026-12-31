@@ -27,6 +27,7 @@ export default async function handler(req,res){
  if(req.method==='GET'&&op==='status')return reply(200,{configured,connected:valid,vision:!!(valid&&env.GEMINI_API_KEY)});
  if(!configured)return reply(503,{error:'সার্ভারে Google সেটআপ বাকি।'});
  if(req.method==='GET'&&op==='login'){
+  if(req.headers.host!==new URL(origin).host)return redirect(origin+'/api/khata?action=login&layout='+(q.get('layout')==='rows'?'rows':'columns'));
   const state=randomBytes(24).toString('hex');set({state,layout:q.get('layout')==='rows'?'rows':'columns'},600);
   return redirect('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,redirect_uri,response_type:'code',scope:'openid email https://www.googleapis.com/auth/calendar.events.owned',state,prompt:'select_account'}));
  }
