@@ -6,6 +6,7 @@ let state={},source,points=[],sample,chosen=new Map(),worker,layout=null,mode='s
 const msg=t=>{$('message').textContent=t;if(t)$('message').scrollIntoView({block:'nearest'})};
 const fmt=d=>new Date(d+'T12:00:00+06:00').toLocaleDateString('bn-BD',{day:'numeric',month:'long',weekday:'short',timeZone:'Asia/Dhaka'});
 function show(name){
+ document.body.classList.toggle('on-home',name==='home');
  for(const id of ['home','loading','align','pick','review'])$(id).hidden=id!==name;
  $('restart').hidden=name==='home'||name==='loading';step=name;msg('');window.scrollTo(0,0);
 }
@@ -31,7 +32,7 @@ const demoLayout=initial||1;
 $('example').src=isMonth(demoLayout)?'/months/'+demoLayout+'.png':'/'+demoLayout+'.png';
 $('example').alt=initial?pageName():'মাসিক ক্যালেন্ডারের নমুনা';
 if(initial&&!isMonth(initial)){
- $('pdf').href='/Khata-2027-'+initial+'.pdf';$('pdf').textContent='A1 · প্রিন্ট PDF';
+ $('pdf').href='/Khata-2027-'+initial+'.pdf';$('pdf').querySelector('span').textContent='A1 · প্রিন্ট PDF';
 }
 $('layout').onchange=()=>{
  const val=$('layout').value;setLayout(isMonth(+val)?+val:val||null);draw();
@@ -40,8 +41,9 @@ $('one').onclick=()=>{
  mode=mode==='sheet'?'one':'sheet';
  const single=mode==='one';
  $('oneDate').hidden=!single;$('demo').hidden=single;msg('');
- $('one').textContent=single?'পুরো পাতা':'শুধু একটি ঘর';
- $('tip').textContent=single?'তারিখ বেছে লেখার ছবি তুলুন।':'পুরো পাতার ছবি তুলুন। মাস নিজেই শনাক্ত হবে।';
+ $('one').setAttribute('aria-pressed',String(single));
+ $('one').querySelector('span').textContent=single?'পুরো পাতা':'শুধু একটি ঘর';
+ $('tip').textContent=single?'তারিখ বেছে লেখার ছবি তুলুন।':'পুরো পাতার ছবি তুলুন। অ্যাপ মাস চিনে নেবে।';
 };
 function help(){
  $('linkstatus').textContent=state.connected?'Google Calendar সংযুক্ত। মূল ক্যালেন্ডারে সেভ হবে।':state.configured?'সরাসরি সেভ করতে আগে মালিকের Google অ্যাকাউন্টে সাইন ইন করুন।':'Google Calendar খুললে Save চাপুন।';
@@ -54,7 +56,7 @@ $('signin').onclick=async()=>{
  if(state.connected){await api('logout',{});location.reload()}else location.assign('/api/khata?action=login&layout='+layout);
 };
 const ready=api('status').then(data=>{
- state=data;$('account').textContent=state.connected?'Google সংযুক্ত':state.configured?'Google-এ সাইন ইন':'সহায়তা';
+ state=data;$('account').querySelector('span').textContent=state.connected?'Google সংযুক্ত':state.configured?'Google-এ সাইন ইন':'সহায়তা';
  $('method').querySelector('[value=cloud]').hidden=!state.vision;
 }).catch(()=>{});
 if(params.get('auth')==='failed')msg('Google সংযোগ হয়নি। অনুমোদিত অ্যাকাউন্ট দিয়ে চেষ্টা করুন।');

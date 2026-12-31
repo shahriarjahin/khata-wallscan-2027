@@ -1,21 +1,22 @@
 <!doctype html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>খাতা • Calendar Scanner</title><meta name="theme-color" content="#f5f8f7">
-<link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon.png">
-</head><body>
-<header><div class="bar"><a href="/" class="brand"><img width="39" height="39" alt="" src="/icon.svg">খাতা <span>২০২৭</span></a><button class="quiet" id="account">সহায়তা</button></div></header>
+<title>খাতা • Calendar Scanner</title><meta name="theme-color" content="#e4f6f5">
+<link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/home.css"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon.png">
+</head><body class="on-home">
+<div class="ambient" aria-hidden="true"></div>
+<header><div class="bar"><a href="/" class="brand"><img width="39" height="39" alt="" src="/icon.svg">খাতা <span>২০২৭</span></a><button class="quiet" id="account"><svg aria-hidden="true" focusable="false" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><path d="M9.4 9a2.65 2.65 0 1 1 4.1 2.25c-1.05.68-1.5.95-1.5 2.25M12 16.7v.1"/></svg><span>সহায়তা</span></button></div></header>
 <main>
 <section id="home">
 <div class="panel">
-<div class="visual"><div class="sheet"><img id="example" src="/months/1.png" alt="ক্যালেন্ডার"><i></i><i></i><i></i><i></i></div>
-<a id="pdf" target="_blank" rel="noopener" href="/Khata-2027-A4.pdf">A4 · ১২ মাসের PDF</a></div>
+<div class="visual"><div class="viewfinder"><div class="sheet"><img id="example" src="/months/1.png" alt="ক্যালেন্ডার"></div><div class="beam"></div><i></i><i></i><i></i><i></i></div>
+<a id="pdf" target="_blank" rel="noopener" href="/Khata-2027-A4.pdf"><svg aria-hidden="true" focusable="false" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-5-5 5 5 5-5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg><span>A4 · ১২ মাসের PDF</span></a></div>
 <div class="settings">
-<h1>নোট স্ক্যান করুন</h1>
+<h1>নোট <span>স্ক্যান করুন</span></h1>
 <label hidden id="oneDate"><input aria-label="নোটের তারিখ" id="chosen" type="date" min="2027-01-01" max="2027-12-31"></label>
-<p id="tip">পুরো পাতার ছবি তুলুন। মাস নিজেই শনাক্ত হবে।</p>
-<div class="actions"><button id="snap" class="primary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12.5" r="4.2"/></svg>ছবি তুলুন</button><button id="browse">গ্যালারি</button></div>
+<p id="tip">পুরো পাতার ছবি তুলুন। অ্যাপ মাস চিনে নেবে।</p>
+<div class="actions"><button id="snap" class="primary"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12.5" r="4.2"/></svg>ছবি তুলুন</button><button id="browse"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m3 17 4-4 3 3 5-6 6 6"/></svg>গ্যালারি</button></div>
 <input hidden type="file" id="camera" accept="image/*" capture="environment"><input hidden type="file" id="file" accept="image/*">
-<div class="lower"><button class="quiet" id="one">শুধু একটি ঘর</button><button class="quiet" id="manual">＋ নিজে লিখুন</button><button class="quiet" id="demo">নমুনা</button></div>
+<div class="lower"><button class="quiet" id="one" aria-pressed="false"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/><rect x="8" y="8" width="8" height="8" rx="1.8"/></svg><span>শুধু একটি ঘর</span></button><button class="quiet" id="manual"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16-1 5 5-1 13-13a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L4 16Zm10-10 4 4M14 21h7"/></svg>নিজে লিখুন</button><button class="quiet" id="demo"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><path fill="currentColor" stroke-width="1" d="m10 8 6 4-6 4Z"/></svg>নমুনা</button></div>
 </div></div></section>
 <section id="loading" hidden><div class="loader"></div><h1>নোট পড়ছি…</h1></section>
 <section id="align" hidden><h1>কোণা মেলান</h1>
