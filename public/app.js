@@ -1,3 +1,4 @@
+import {stored,refreshOffline} from './offline.js';
 import {setupDictionary,attachSuggestions} from './dictionary.js';
 import {handwriting} from './hand.js';
 import {smoothCrop,cells,findTargets,extract,projection,identify,isMonth} from './grid.js';
@@ -53,7 +54,7 @@ $('one').onclick=()=>{
 };
 function help(){
  $('linkstatus').textContent=state.connected?state.email||'Google Calendar সংযুক্ত':state.configured?'Google Calendar-এ সেভ করতে সাইন ইন করুন।':'Google Calendar খুললে Save চাপুন।';
- $('signin').hidden=!state.configured;$('signin').textContent=state.connected?'সাইন আউট':'Google-এ সাইন ইন';
+ $('signin').hidden=!state.configured||!navigator.onLine;$('signin').textContent=state.connected?'সাইন আউট':'Google-এ সাইন ইন';
  $('info').showModal();
 }
 $('tips').onclick=help;
@@ -75,7 +76,7 @@ $('signin').onclick=async()=>{
 };
 const pending=()=>[...$('cards').children].filter(el=>!el.dataset.done);
 function connect(){
- if(saving)return;
+ if(saving||!navigator.onLine)return;
  if(step==='review'&&!demo){
   try{
    sessionStorage.setItem('khata-resume',JSON.stringify({at:Date.now(),items:pending().map(el=>el.draft())}));
@@ -87,7 +88,7 @@ function updateBatch(){
  const n=pending().length;
  $('batch').hidden=!state.configured||demo||!$('cards').children.length;
  $('saveAll').hidden=!n;
- $('saveAll').disabled=saving||!!$('cards').querySelector('[data-busy=yes]');
+ $('saveAll').disabled=!navigator.onLine||saving||!!$('cards').querySelector('[data-busy=yes]');
  $('saveAll').textContent=state.connected?(n===1?'সেভ করুন':'সব সেভ করুন ('+n.toLocaleString('bn')+')'):'সাইন ইন করে সেভ করুন';
 }
 function restore(){
@@ -103,11 +104,31 @@ function restore(){
  }catch{}
  if(!state.connected)msg('Google সংযোগ হয়নি। মালিকের অ্যাকাউন্ট বেছে Calendar-এর অনুমতি দিন।');
 }
-const ready=api('status').then(data=>{
+function network(){
+ const off=!navigator.onLine;
+ $('connection').hidden=!off;
+ $('account').disabled=off||saving;
+ $('signin').disabled=off||saving;
+ $('saveAll').disabled=off||saving||!!$('cards').querySelector('[data-busy=yes]');
+ $('method').querySelector('[value=cloud]').hidden=off||!state.vision;
+ if(off&&$('method').value==='cloud')$('method').value='hand';
+ if(off)$('account').querySelector('span').textContent='অফলাইন';
+ else accountLabel();
+ for(const b of document.querySelectorAll('.sync'))if(!saving&&!b.closest('article').dataset.busy){
+  b.disabled=off||demo;
+  if(!demo)b.textContent=off?'সেভ করতে ইন্টারনেট প্রয়োজন':state.connected?'আগের ইভেন্ট দেখুন':'Google Calendar-এ খুলুন';
+ }
+ privacy();
+}
+function getStatus(){return api('status').then(data=>{
  state=data;accountLabel();
  $('method').querySelector('[value=cloud]').hidden=!state.vision;
- restore();updateBatch();
-}).catch(()=>{});
+ updateBatch();
+}).catch(()=>{}).finally(network)}
+const ready=navigator.onLine?getStatus().then(restore):Promise.resolve().then(network);
+addEventListener('online',()=>getStatus());
+addEventListener('offline',network);
+document.addEventListener('ocrstorage',privacy);
 const newCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 function resize(img,max){
  const factor=Math.min(1,max/Math.max(img.width,img.height));
@@ -239,7 +260,7 @@ function renderCrops(){
 $('back').onclick=()=>{show(mode==='one'?'home':'align');if(mode!=='one')draw()};
 function privacy(){
  $('quick').hidden=!['hand','local'].includes($('method').value)||demo;
- $('privacy').textContent=$('method').value==='cloud'?'বাছা ঘরের ছবি Gemini-তে যাবে।':$('method').value==='hand'?'প্রথমবার প্রায় ৯০ MB ডাউনলোড হবে। ছবি এই ডিভাইসেই থাকবে।':'';
+ $('privacy').textContent=$('method').value==='cloud'?'বাছা ঘরের ছবি Gemini-তে যাবে।':$('method').value==='hand'?(stored('hand')?'TrOCR এই ডিভাইসে প্রস্তুত।':'প্রথমবার প্রায় ৯০ MB ডাউনলোড হবে। ছবি এই ডিভাইসেই থাকবে।'):'';
  $('read').disabled=busy||($('method').value==='cloud'&&!state.vision);
 }
 $('method').onchange=privacy;ready.then(privacy);
@@ -283,6 +304,7 @@ async function readSelected(){
   if(method==='local')for(let i=0;i<picks.length;i++){
    msg((i+1).toLocaleString('bn')+' / '+picks.length.toLocaleString('bn'));results.push({index:i,...await localOCR(picks[i].src)});
   }
+  refreshOffline();
   $('cards').replaceChildren();
   picks.forEach((p,i)=>{
    let rows=results.filter(r=>r.index===i);
@@ -312,10 +334,10 @@ function addEvent(item){
  el.draft=()=>({title:q('.title').value,date:q('.date').value,time:q('.time').value,minutes:q('.minutes').value});
  const read=()=>fields(el.draft());
  q('.remove').onclick=()=>{el.remove();updateBatch()};
- function reset(){delete el.dataset.done;$('summary').textContent='';out.replaceChildren();q('.duration').hidden=q('.minutes').disabled=!q('.time').value;sync.hidden=false;sync.textContent=demo?'নমুনা · সেভ বন্ধ':state.connected?'আগের ইভেন্ট দেখুন':'Google Calendar-এ খুলুন';sync.disabled=demo;updateBatch()}
+ function reset(){delete el.dataset.done;$('summary').textContent='';out.replaceChildren();q('.duration').hidden=q('.minutes').disabled=!q('.time').value;sync.hidden=false;sync.textContent=demo?'নমুনা · সেভ বন্ধ':state.connected?'আগের ইভেন্ট দেখুন':'Google Calendar-এ খুলুন';sync.disabled=demo||!navigator.onLine;if(!navigator.onLine)sync.textContent='সেভ করতে ইন্টারনেট প্রয়োজন';updateBatch()}
  el.oninput=reset;reset();
  async function act(op,prior={}){
-  if(saving||demo||el.dataset.busy==='yes')return;
+  if(!navigator.onLine||saving||demo||el.dataset.busy==='yes')return;
   try{
    const e=read();
    if(!state.connected){window.open(calendarUrl(e),'_blank','noopener,noreferrer');out.textContent='Google Calendar-এ Save চাপুন।';return}
@@ -339,7 +361,7 @@ function expired(){
  updateBatch();
 }
 $('saveAll').onclick=async()=>{
- if(saving||demo||!state.configured||$('cards').querySelector('[data-busy=yes]'))return;
+ if(!navigator.onLine||saving||demo||!state.configured||$('cards').querySelector('[data-busy=yes]'))return;
  if(!state.connected)return connect();
  const rows=pending();
  if(!rows.length)return;
@@ -370,7 +392,7 @@ $('saveAll').onclick=async()=>{
   const el=rows[e.index];
   if(el){el.querySelector('.result').textContent=e.message;el.querySelector('.title').focus()}
  }finally{
-  saving=false;lock.forEach(el=>el.disabled=false);updateBatch();
+  saving=false;lock.forEach(el=>el.disabled=false);updateBatch();network();
  }
 };
 

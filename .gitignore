@@ -7,3 +7,6 @@ node_modules
 *.map
 dist/
 /public/trocr/
+/public/offline-list.js
+/public/calendar-192.png
+/public/calendar-512.png

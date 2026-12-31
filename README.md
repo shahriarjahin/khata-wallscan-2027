@@ -53,8 +53,8 @@ JavaScript and .wasm as application/wasm. No API key is required for TrOCR.
 
 Select the desired cells and choose English handwriting. Clicking Read loads
 about 90 MB from the same origin on first use. The local module worker runs
-the quantized model one line at a time. Browser caches may be cleared. The
-whole website is not an offline PWA. Use the Bengali/English mode, optional
+the quantized model one line at a time. Browser caches may be cleared.
+Use the Bengali/English mode, optional
 Gemini mode or manual entry for other scripts or unsupported browsers.
 
 Review every title. Click the remember action after editing a TrOCR title
@@ -66,3 +66,19 @@ events change only through the existing review and save controls.
 Model [Xenova/trocr-small-handwritten](https://huggingface.co/Xenova/trocr-small-handwritten)
 (MIT, converted from Microsoft TrOCR), [Transformers.js 3.8.1](https://github.com/huggingface/transformers.js)
 (Apache-2.0), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT).
+
+### iPhone and offline scanning
+
+In Safari use Share → Add to Home Screen → Open as Web App → Add. Open
+Calendar from that icon while online and tap “অফলাইন স্ক্যান ডাউনলোড”.
+Keep it open until “অফলাইন স্ক্যান প্রস্তুত” appears. The OCR download
+is about 99 MB, plus the app and its examples. The same files are reused
+across launches and UI releases. If iOS clears storage or a model changes,
+repeat setup to retrieve missing files. Scans remain in memory. Reconnect
+before closing the review page to save to Google Calendar. Gemini needs
+a connection too. No calendar write is queued automatically.
+
+Use HTTPS or localhost. Run npm run build after changing any public file.
+The build generates the launcher icons and the service worker file inventory.
+The worker handles only listed static assets. Keep API routes out of the
+public directory. Close old tabs to allow waiting updates to activate.

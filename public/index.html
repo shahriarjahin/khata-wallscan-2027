@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Calendar · 2027</title><meta name="theme-color" content="#d8eaff">
+<link rel="manifest" href="/manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Calendar"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/home.css"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon.png">
 </head><body class="on-home">
 <div class="ambient" aria-hidden="true"></div>
@@ -17,6 +18,7 @@
 <div class="actions"><button id="snap" class="primary"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12.5" r="4.2"/></svg>ছবি তুলুন</button><button id="browse"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m3 17 4-4 3 3 5-6 6 6"/></svg>গ্যালারি</button></div>
 <input hidden type="file" id="camera" accept="image/*" capture="environment"><input hidden type="file" id="file" accept="image/*">
 <div class="lower"><button class="quiet" id="one" aria-pressed="false"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/><rect x="8" y="8" width="8" height="8" rx="1.8"/></svg><span>একটি ঘর</span></button><button class="quiet" id="manual"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16-1 5 5-1 13-13a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L4 16Zm10-10 4 4M14 21h7"/></svg>নিজে লিখুন</button><button class="quiet" id="demo"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><path fill="currentColor" stroke-width="1" d="m10 8 6 4-6 4Z"/></svg>নমুনা</button></div>
+<div class="offlineBox"><button class="quiet" id="prepare" disabled>অফলাইন স্ক্যান</button><small id="availability" role="status"></small></div>
 </div></div></section>
 <section id="loading" hidden><div class="loader"></div><h1>নোট পড়ছি…</h1></section>
 <section id="align" hidden><h1>কোণা মেলান</h1>
@@ -35,6 +37,7 @@
 <details id="dictionary"><summary>ব্যক্তিগত অভিধান</summary><div class="actions"><input id="word" aria-label="নতুন শব্দ" placeholder="শব্দ বা নাম" maxlength="180"><button id="addword">যোগ করুন</button></div><div id="words"></div></details>
 <p id="privacy"></p><div class="actions"><button id="back">পেছনে</button><button id="read" class="primary">লেখা পড়ুন</button></div></section>
 <section id="review" hidden><h1><span id="reviewTitle">ইভেন্ট</span></h1>
+<p id="connection" hidden>অফলাইন · সেভ করতে ইন্টারনেট ফিরলে এই পাতা থেকেই চেষ্টা করুন।</p>
 <div id="cards"></div>
 <div id="batch" hidden><div id="summary" role="status" aria-live="polite"></div><button class="primary" id="saveAll">সব সেভ করুন</button></div>
 <div class="actions"><button id="another">＋ ইভেন্ট</button><button id="repick">ঘর বাছুন</button></div></section>
@@ -57,6 +60,7 @@
 <p>কালো বা নীল কলমে লিখুন। চার কোণা ও মাসের নাম ছবিতে রাখুন।</p>
 <p>প্রিন্ট কপি · <a href="/Khata-2027-A4.pdf" target="_blank" rel="noopener">A4</a> · <a href="/Khata-2027-columns.pdf" target="_blank" rel="noopener">A1 মাস ওপরে</a> · <a href="/Khata-2027-rows.pdf" target="_blank" rel="noopener">A1 মাস বাঁয়ে</a></p>
 <p>ঢাকার সময়। সময় না দিলে সারাদিনের ইভেন্ট হবে।</p>
+<p>iPhone-এ Safari থেকে Share → Add to Home Screen → Open as Web App → Add। এরপর হোম স্ক্রিনের Calendar খুলে অফলাইন স্ক্যান ডাউনলোড করুন।</p>
 <p id="linkstatus"></p><button class="primary" hidden id="signin">Google সংযোগ</button>
 <p><a href="/privacy.html" target="_blank" rel="noopener">ডেটা ও গোপনীয়তা</a></p>
 </dialog>

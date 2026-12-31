@@ -24,3 +24,6 @@ for(const entry of entries){
  await mkdir(dirname(dest),{recursive:true});
  await writeFile(dest+'.tmp',data);await rename(dest+'.tmp',dest);
 }
+
+// Keep app releases independent of the large OCR assets.
+await import('./offline.js');

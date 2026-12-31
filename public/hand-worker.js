@@ -1,6 +1,7 @@
 import {lines} from './ink.js';
 import {pipeline,env,RawImage} from './trocr/transformers.min.js';
 env.allowLocalModels=true;
+env.useBrowserCache=false;
 env.allowRemoteModels=false;
 env.localModelPath='/trocr/';
 env.backends.onnx.wasm.numThreads=1;

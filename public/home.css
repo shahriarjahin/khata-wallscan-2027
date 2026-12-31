@@ -119,3 +119,12 @@ dialog::backdrop{background:#0c345558;backdrop-filter:blur(8px)}
  .tools #account{padding:2px 6px}
  #account.linked span{font-size:11px}
 }
+.offlineBox{border-top:1px solid #ffffff99;margin-top:10px;padding-top:6px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;color:#174969}
+#prepare{min-height:40px;font-size:.88rem;gap:5px}
+#prepare:before{content:"↓";font:700 19px system-ui}
+#prepare.ready:before{content:"✓"}
+#prepare.ready{opacity:1;cursor:default}
+#availability:empty{display:none}
+#availability{font-size:.8rem}
+#connection{color:#174969;text-align:center;font-size:.91rem;margin:10px auto}
+@media(max-height:640px){.offlineBox{margin:0;padding:0}#prepare{min-height:32px}}
