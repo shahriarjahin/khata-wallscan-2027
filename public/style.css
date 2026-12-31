@@ -26,7 +26,8 @@ dialog{max-width:min(510px,94vw);max-height:88dvh;overflow:auto;color:inherit;pa
 .crop:has(:checked){border-color:var(--green)}.crop input{width:21px;min-height:21px;margin:0;accent-color:var(--green)}.crop img,.snippet img{width:100%;object-fit:contain;max-height:105px}
 #extra{width:auto}article{padding:14px}.fields{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin:14px 0}article label{min-width:0;display:block}.fields input,.fields select{padding:9px 6px}.sync{width:100%}.result button{display:flex;width:100%;margin-top:8px}
 
-#home .actions{margin:12px 0 2px}.lower{margin:0}#layout{font-weight:600;margin:13px 0 0}
+#home .actions{margin:12px 0 2px}.lower{margin:0;gap:4px;flex-wrap:wrap}#layout{font-weight:600;margin:13px 0}
+#home .lower button{font-size:.89rem}#info a{color:var(--green)}
 #tip{margin:10px 0;color:#516972;font-size:.9rem}
 #info p{font-size:1rem;margin-bottom:12px}#account{font-size:.95rem}
 #loading{text-align:center;padding-top:12vh}.loader{width:33px;height:33px;border:3px solid var(--line);border-top-color:var(--green);border-radius:100%;margin:0 auto 14px;animation:spin .85s linear infinite}

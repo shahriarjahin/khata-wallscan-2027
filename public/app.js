@@ -2,7 +2,7 @@ import {cells,findTargets,extract,projection,identify,isMonth} from './grid.js';
 import {parseNote,fields,calendarUrl} from './events.js';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
-let state={},source,points=[],sample,chosen=new Map(),worker,layout='columns',mode='sheet',step='home',busy=false;
+let state={},source,points=[],sample,chosen=new Map(),worker,layout=null,mode='sheet',step='home',busy=false;
 const msg=t=>{$('message').textContent=t;if(t)$('message').scrollIntoView({block:'nearest'})};
 const fmt=d=>new Date(d+'T12:00:00+06:00').toLocaleDateString('bn-BD',{day:'numeric',month:'long',weekday:'short',timeZone:'Asia/Dhaka'});
 function show(name){
@@ -16,26 +16,33 @@ async function api(op,data){
  const json=await res.json();if(!res.ok)throw Error(json.error||'সার্ভারে সমস্যা হয়েছে।');return json;
 }
 const months='জানুয়ারি ফেব্রুয়ারি মার্চ এপ্রিল মে জুন জুলাই আগস্ট সেপ্টেম্বর অক্টোবর নভেম্বর ডিসেম্বর'.split(' ');
-const pageName=()=>isMonth(layout)?months[layout-1]+' ২০২৭':layout==='rows'?'A1 · মাস বাঁয়ে':'A1 · মাস ওপরে';
+const pageName=()=>!layout?'পুরো পাতা':isMonth(layout)?months[layout-1]+' ২০২৭':layout==='rows'?'A1 · মাস বাঁয়ে':'A1 · মাস ওপরে';
 for(const [i,label] of months.entries())$('monthList').append(new Option('A4 · '+label,i+1));
-function setup(){
- const val=$('layout').value;
- mode=val==='one'?'one':'sheet';
- if(mode==='sheet')layout=isMonth(+val)?+val:val;
- const month=isMonth(layout);
- $('example').src=month?'/months/'+layout+'.png':'/'+layout+'.png';
- $('example').alt=pageName();
- $('pdf').href='/Khata-2027-'+(month?'A4':layout)+'.pdf';
- $('pdf').textContent=month?'A4 · ১২ মাসের PDF':'A1 · প্রিন্ট PDF';
- $('oneDate').hidden=mode!=='one';$('demo').hidden=mode==='one';
- $('tip').textContent=mode==='one'?'তারিখ বেছে শুধু লেখার ছবি তুলুন।':'চার কোণার চিহ্নসহ ছবি তুলুন।';
- const dates=cells(layout);$('extra').min=dates[0].date;$('extra').max=dates.at(-1).date;
+const initial=isMonth(+params.get('month'))?+params.get('month'):['rows','columns'].includes(params.get('layout'))?params.get('layout'):null;
+function setLayout(value){
+ layout=value;
+ $('layout').value=layout===null?'':String(layout);
+ const dates=cells(layout||'columns');
+ $('extra').min=dates[0].date;$('extra').max=dates.at(-1).date;
  if($('extra').value<$('extra').min||$('extra').value>$('extra').max)$('extra').value='';
- history.replaceState(null,'',month?'/?month='+layout:'/?layout='+layout);
 }
-$('layout').value=isMonth(+params.get('month'))?params.get('month'):params.get('layout')==='rows'?'rows':'columns';
-$('layout').onchange=setup;
-setup();
+setLayout(initial);
+const demoLayout=initial||1;
+$('example').src=isMonth(demoLayout)?'/months/'+demoLayout+'.png':'/'+demoLayout+'.png';
+$('example').alt=initial?pageName():'মাসিক ক্যালেন্ডারের নমুনা';
+if(initial&&!isMonth(initial)){
+ $('pdf').href='/Khata-2027-'+initial+'.pdf';$('pdf').textContent='A1 · প্রিন্ট PDF';
+}
+$('layout').onchange=()=>{
+ const val=$('layout').value;setLayout(isMonth(+val)?+val:val||null);draw();
+};
+$('one').onclick=()=>{
+ mode=mode==='sheet'?'one':'sheet';
+ const single=mode==='one';
+ $('oneDate').hidden=!single;$('demo').hidden=single;msg('');
+ $('one').textContent=single?'পুরো পাতা':'শুধু একটি ঘর';
+ $('tip').textContent=single?'তারিখ বেছে লেখার ছবি তুলুন।':'পুরো পাতার ছবি তুলুন। মাস নিজেই শনাক্ত হবে।';
+};
 function help(){
  $('linkstatus').textContent=state.connected?'Google Calendar সংযুক্ত। মূল ক্যালেন্ডারে সেভ হবে।':state.configured?'সরাসরি সেভ করতে আগে মালিকের Google অ্যাকাউন্টে সাইন ইন করুন।':'Google Calendar খুললে Save চাপুন।';
  $('signin').hidden=!state.configured;$('signin').textContent=state.connected?'সাইন আউট':'Google-এ সাইন ইন';
@@ -67,13 +74,13 @@ function validDate(el){
 }
 $('snap').onclick=()=>startPhoto('camera');$('browse').onclick=()=>startPhoto('file');
 $('file').onchange=$('camera').onchange=e=>{const f=e.target.files[0];if(f)load(URL.createObjectURL(f))};
-$('demo').onclick=()=>load(isMonth(layout)?'/months/demo'+layout+'.jpg':'/sample-'+layout+'.jpg');
+$('demo').onclick=()=>load(isMonth(demoLayout)?'/months/demo'+demoLayout+'.jpg':'/sample-'+demoLayout+'.jpg');
 async function load(url){
  try{
   show('loading');sample=null;chosen.clear();$('method').value='local';const img=new Image();
   img.src=url;await img.decode();source=resize(img,mode==='one'?1300:3800);
   if(mode==='one'){addCrop($('chosen').value,source);await readSelected();return}
-  if(source.height>source.width)rotate(true);else detect(true);
+  detect(true);
  }catch(err){show('home');msg('ছবি পড়া যায়নি। JPG বা PNG দিয়ে চেষ্টা করুন।')}
  finally{if(url.startsWith('blob:'))URL.revokeObjectURL(url)}
 }
@@ -89,14 +96,7 @@ function detect(auto=false){
  let found=findTargets(frame),known=null;
  if(auto&&found.every(Boolean)){
   try{known=identify(frame,found)}catch{}
-  if(known){
-   layout=known.layout;$('layout').value=String(layout);setup();
-   if(known.points[0]===found[2]){
-    const c=newCanvas(source.width,source.height),g=c.getContext('2d');
-    g.translate(c.width,c.height);g.rotate(Math.PI);g.drawImage(source,0,0);source=c;
-    found=known.points.map(([x,y])=>[mini.width-1-x,mini.height-1-y]);
-   }
-  }
+  if(known){setLayout(known.layout);found=known.points}
  }
  points=found.map(p=>p&&[p[0]*source.width/mini.width,p[1]*source.height/mini.height]);
  if(known){scanPage();return}
@@ -105,9 +105,11 @@ function detect(auto=false){
 function draw(){
  const cvs=$('photo'),c=cvs.getContext('2d'),s=Math.min(1,1700/source.width);
  cvs.width=source.width*s;cvs.height=source.height*s;c.drawImage(source,0,0,cvs.width,cvs.height);
- const i=points.findIndex(p=>!p);$('cut').disabled=i!==-1;
+ const i=points.findIndex(p=>!p);$('cut').disabled=i!==-1||!layout;
+ $('layout').hidden=!layout&&i!==-1;
  $('hint').textContent=i!==-1?pageName()+' · '+['ওপরের বাঁ','ওপরের ডান','নিচের ডান','নিচের বাঁ'][i]+' চিহ্নের মাঝে চাপুন।':pageName()+' · সবুজ দাগ ঘরের সঙ্গে মেলান।';
- if(i===-1){
+ if(i===-1&&!layout)$('hint').textContent='পাতা চেনা যায়নি। সঠিক মাস বা লেআউট বাছুন।';
+ if(i===-1&&layout){
   try{
    const f=projection(points,layout);c.lineWidth=1.3;c.strokeStyle='#008264af';
    for(const {x,y,w,h} of cells(layout)){
@@ -122,7 +124,16 @@ $('photo').onclick=e=>{
  const p=[(e.clientX-rect.left)*source.width/rect.width,(e.clientY-rect.top)*source.height/rect.height];
  let i=points.findIndex(a=>!a);
  if(i<0){const dist=points.map(q=>Math.hypot(q[0]-p[0],q[1]-p[1]));i=dist.indexOf(Math.min(...dist))}
- points[i]=p;draw();
+ points[i]=p;
+ if(!layout&&points.every(Boolean)){
+  const mini=resize(source,1500);
+  const scaled=points.map(([x,y])=>[x*mini.width/source.width,y*mini.height/source.height]);
+  try{
+   const id=identify(mini.getContext('2d').getImageData(0,0,mini.width,mini.height),scaled);
+   if(id){setLayout(id.layout);points=id.points.map(p=>points[scaled.indexOf(p)])}
+  }catch{}
+ }
+ draw();
 };
 $('reset').onclick=()=>{points=[null,null,null,null];draw()};
 function crop(date,force=false){
@@ -138,6 +149,7 @@ function addCrop(date,c,selected=true){
 }
 $('cut').onclick=()=>scanPage();
 function scanPage(){
+ if(!layout){show('align');draw();return}
  try{
   chosen.clear();sample=source.getContext('2d',{willReadFrequently:true}).getImageData(0,0,source.width,source.height);
   for(const {date} of cells(layout))crop(date);

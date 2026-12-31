@@ -7,22 +7,24 @@
 <main>
 <section id="home">
 <div class="panel">
-<div class="visual"><div class="sheet"><img id="example" src="/columns.png" alt="ক্যালেন্ডার"><i></i><i></i><i></i><i></i></div>
-<a id="pdf" target="_blank" rel="noopener" href="/Khata-2027-columns.pdf">প্রিন্ট PDF</a></div>
+<div class="visual"><div class="sheet"><img id="example" src="/months/1.png" alt="ক্যালেন্ডার"><i></i><i></i><i></i><i></i></div>
+<a id="pdf" target="_blank" rel="noopener" href="/Khata-2027-A4.pdf">A4 · ১২ মাসের PDF</a></div>
 <div class="settings">
 <h1>নোট স্ক্যান করুন</h1>
-<select id="layout" aria-label="ক্যালেন্ডার ও মাস">
-<optgroup label="A1 · পুরো বছর"><option value="columns">A1 · মাস ওপরে</option><option value="rows">A1 · মাস বাঁয়ে</option></optgroup>
-<optgroup label="A4 · মাসভিত্তিক" id="monthList"></optgroup><option value="one">শুধু একটি ঘর</option>
-</select>
 <label hidden id="oneDate"><input aria-label="নোটের তারিখ" id="chosen" type="date" min="2027-01-01" max="2027-12-31"></label>
-<p id="tip">চার কোণার চিহ্নসহ ছবি তুলুন।</p>
+<p id="tip">পুরো পাতার ছবি তুলুন। মাস নিজেই শনাক্ত হবে।</p>
 <div class="actions"><button id="snap" class="primary"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12.5" r="4.2"/></svg>ছবি তুলুন</button><button id="browse">গ্যালারি</button></div>
 <input hidden type="file" id="camera" accept="image/*" capture="environment"><input hidden type="file" id="file" accept="image/*">
-<div class="lower"><button class="quiet" id="manual">＋ নিজে লিখুন</button><button class="quiet" id="demo">নমুনা দেখুন</button></div>
+<div class="lower"><button class="quiet" id="one">শুধু একটি ঘর</button><button class="quiet" id="manual">＋ নিজে লিখুন</button><button class="quiet" id="demo">নমুনা</button></div>
 </div></div></section>
 <section id="loading" hidden><div class="loader"></div><h1>নোট পড়ছি…</h1></section>
-<section id="align" hidden><h1>কোণা মেলান</h1><p id="hint"></p><div class="stage"><canvas id="photo"></canvas></div>
+<section id="align" hidden><h1>কোণা মেলান</h1>
+<select id="layout" aria-label="ক্যালেন্ডার ও মাস">
+<option value="">মাস বা লেআউট বাছুন</option>
+<optgroup label="A4 · মাসভিত্তিক" id="monthList"></optgroup>
+<optgroup label="A1 · পুরো বছর"><option value="columns">A1 · মাস ওপরে</option><option value="rows">A1 · মাস বাঁয়ে</option></optgroup>
+</select>
+<p id="hint"></p><div class="stage"><canvas id="photo"></canvas></div>
 <div class="actions"><button id="rotate">৯০° ঘোরান</button><button id="reset">কোণা বাছুন</button><button id="cut" class="primary">স্ক্যান করুন</button></div></section>
 <section id="pick" hidden><h1>ঘর বাছুন</h1>
 <div id="crops"></div>
@@ -36,7 +38,8 @@
 
 </main>
 <dialog id="info"><form method="dialog"><button class="close" aria-label="বন্ধ করুন">×</button></form><h2>স্ক্যানের টিপস</h2>
-<p>কালো বা নীল কলমে লিখুন। পুরো পাতায় চারটি চিহ্ন রাখুন। ছোট লেখার জন্য “শুধু একটি ঘর” বাছুন।</p>
+<p>কালো বা নীল কলমে লিখুন। চার কোণা ও নিচের মাসের সারি ছবিতে রাখুন। QR স্ক্যান করতে হবে না।</p>
+<p>প্রিন্ট কপি · <a href="/Khata-2027-A4.pdf" target="_blank" rel="noopener">A4</a> · <a href="/Khata-2027-columns.pdf" target="_blank" rel="noopener">A1 মাস ওপরে</a> · <a href="/Khata-2027-rows.pdf" target="_blank" rel="noopener">A1 মাস বাঁয়ে</a></p>
 <p>ছবি ফোনেই পড়া হয়। হাতের লেখা মিলিয়ে নিন। সময় ঢাকা অনুযায়ী। সময় ফাঁকা রাখলে সারাদিনের ইভেন্ট হবে।</p>
 <p id="linkstatus"></p><button class="primary" hidden id="signin">Google সংযোগ</button>
 </dialog>

@@ -1,4 +1,5 @@
-// Coordinates in A1 millimetres, measured from the top left. Corners are TL, TR, BR, BL.
+import {monthFromSign} from './marks.js';
+// Millimetres measured from the top left. Corners are TL, TR, BR, BL.
 export const targets=[[11.5,11.5],[829.5,11.5],[829.5,582.5],[11.5,582.5]];
 export const a4Targets=[[9,9],[288,9],[288,201],[9,201]];
 export const isMonth=m=>Number.isInteger(m)&&m>=1&&m<=12;
@@ -32,14 +33,14 @@ export function findTargets({data,width:w,height:h}){
   for(let k=0;k<w*h;k++){
    if(seen[k]||lum[k]>=limit)continue;
    const x=k%w,y=Math.floor(k/w);
-   if((x>.32*w&&x<.68*w)||(y>.32*h&&y<.68*h))continue;
+   if((x>.39*w&&x<.61*w)||(y>.39*h&&y<.61*h))continue;
    let l=x,r=x,t=y,b=y,end=1;queue[0]=k;seen[k]=1;
    for(let i=0;i<end;i++){
     const p=queue[i],px=p%w,py=Math.floor(p/w);l=Math.min(l,px);r=Math.max(r,px);t=Math.min(t,py);b=Math.max(b,py);
     for(const q of [p-w,p+w,p-1,p+1])if(!seen[q]&&lum[q]<limit){queue[end++]=q;seen[q]=1;}
    }
    const a=r-l+1,c=b-t+1,ratio=end/(a*c);
-   if(a<w*.005||c<h*.007||a>w*.033||c>h*.048||a/c<.55||a/c>1.8||ratio<.24||ratio>.77)continue;
+   if(a<w*.004||c<h*.004||a>w*.047||c>h*.048||a/c<.55||a/c>1.8||ratio<.24||ratio>.77)continue;
    const cx=(l+r)/2,cy=(t+b)/2;
    const sample=(dx,dy)=>lum[Math.round(cy+c*dy)*w+Math.round(cx+a*dx)];
    const mid=sample(0,0),pale=(sample(.245,0)+sample(-.245,0)+sample(0,.245)+sample(0,-.245))/4;
@@ -67,28 +68,35 @@ export function projection(points,layout){
  };
 }
 // Read the dark month tab at the foot of the page. The weekday band
-// disambiguates the two orientations and keeps A1 pages out of this path.
+// disambiguates orientation and keeps A1 pages out of this path.
 export function identify(image,corners){
  const {data,width,height}=image;
- function meter(f,x,y,w,h){
+ function meter(f,x,y,w,h,nx=15,ny=7){
   let sum=0;
-  for(let i=0;i<15;i++)for(let j=0;j<7;j++){
-   const [a,b]=f(x+w*(i+.5)/15,y+h*(j+.5)/7);
+  for(let i=0;i<nx;i++)for(let j=0;j<ny;j++){
+   const [a,b]=f(x+w*(i+.5)/nx,y+h*(j+.5)/ny);
    const k=4*(Math.max(0,Math.min(height-1,Math.round(b)))*width+Math.max(0,Math.min(width-1,Math.round(a))));
    sum+=(data[k]*.3+data[k+1]*.5+data[k+2]*.2);
   }
-  return sum/105;
+  return sum/(nx*ny);
  }
- for(const turn of [0,2]){
+ const edge=i=>Math.hypot(...corners[i].map((v,j)=>v-corners[(i+1)%4][j]));
+ const turns=edge(0)+edge(2)>=edge(1)+edge(3)?[0,2]:[1,3];
+ for(const turn of turns){
+  const points=corners.map((_,i)=>corners[(i+turn)%4]);
+  const month=monthFromSign(meter,projection(points,1));
+  if(month)return {layout:month,points,via:'sign'};
+ }
+ for(const turn of turns){
   const points=corners.map((_,i)=>corners[(i+turn)%4]);
   const f=projection(points,1);
   const paper=meter(f,68,7,23,4);
   const band=meter(f,9,26.8,279,6.4);
   if(band>paper*.78)continue;
   const tabs=Array.from({length:12},(_,i)=>({m:i+1,v:meter(f,17+i*13,198.8,10.5,4.4)})).sort((a,b)=>a.v-b.v);
-  if(tabs[1].v-tabs[0].v>paper*.22&&tabs[0].v<paper*.66)return {layout:tabs[0].m,points};
+  if(tabs[1].v-tabs[0].v>paper*.22&&tabs[0].v<paper*.66)return {layout:tabs[0].m,points,via:'index'};
  }
- for(const turn of [0,2]){
+ for(const turn of turns){
   const points=corners.map((_,i)=>corners[(i+turn)%4]);
   const f=projection(points);
   const top=meter(f,57,35,742,8),side=meter(f,25,50,22,510);

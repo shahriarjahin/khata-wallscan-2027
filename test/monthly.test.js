@@ -2,6 +2,25 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {cells,projection,a4Targets,identify} from '../public/grid.js';
 import {readFile} from 'node:fs/promises';
+import {marks} from '../public/marks.js';
+
+test('Each month sign works alone, with no QR, text or footer, even with three damaged cells',()=>{
+ assert.equal(new Set(marks).size,12);
+ const width=1188,height=840;
+ const points=a4Targets.map(([x,y])=>[4*x,4*y]);
+ marks.forEach((bits,index)=>{
+  assert.equal(bits.length,49);
+  const data=new Uint8ClampedArray(width*height*4).fill(202);
+  for(let j=0;j<49;j++){
+   if((bits[j]==='1')===[0,7,23].includes(j))continue;
+   const x=408+(j%7)*8,y=32+Math.floor(j/7)*8;
+   for(let k=y;k<y+8;k++)data.fill(28,(k*width+x)*4,(k*width+x+8)*4);
+  }
+  const result=identify({data,width,height},points);
+  assert.equal(result?.via,'sign');
+  assert.equal(result.layout,index+1);
+ });
+});
 
 test('Twelve A4 grids cover 365 unique days under the correct weekday',async()=>{
  const dates=[];
