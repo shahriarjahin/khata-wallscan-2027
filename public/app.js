@@ -12,8 +12,9 @@ setupDictionary(msg);
 const fmt=d=>new Date(d+'T12:00:00+06:00').toLocaleDateString('bn-BD',{day:'numeric',month:'long',weekday:'short',timeZone:'Asia/Dhaka'});
 function show(name){
  document.body.classList.toggle('on-home',name==='home');
- for(const id of ['home','loading','align','pick','review'])$(id).hidden=id!==name;
- $('restart').hidden=name==='home'||name==='loading';step=name;msg('');window.scrollTo(0,0);
+ for(const id of ['home','loading','align','pick','review','complete'])$(id).hidden=id!==name;
+ document.body.classList.toggle('finished',name==='complete');
+ $('restart').hidden=['home','loading','complete'].includes(name);step=name;msg('');window.scrollTo(0,0);
 }
 async function api(op,data){
  const req=data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{};
@@ -47,15 +48,24 @@ $('one').onclick=()=>{
  const single=mode==='one';
  $('oneDate').hidden=!single;$('demo').hidden=single;msg('');
  $('one').setAttribute('aria-pressed',String(single));
- $('one').querySelector('span').textContent=single?'পুরো পাতা':'শুধু একটি ঘর';
- $('tip').textContent=single?'তারিখ বেছে লেখার ছবি তুলুন।':'পুরো পাতার ছবি তুলুন। অ্যাপ মাস চিনে নেবে।';
+ $('one').querySelector('span').textContent=single?'পুরো পাতা':'একটি ঘর';
+ $('tip').textContent=single?'তারিখ বেছে লেখার ছবি তুলুন।':'চার কোণা যেন ছবিতে থাকে।';
 };
 function help(){
- $('linkstatus').textContent=state.connected?'Google Calendar সংযুক্ত। মূল ক্যালেন্ডারে সেভ হবে।':state.configured?'সরাসরি সেভ করতে আগে মালিকের Google অ্যাকাউন্টে সাইন ইন করুন।':'Google Calendar খুললে Save চাপুন।';
+ $('linkstatus').textContent=state.connected?state.email||'Google Calendar সংযুক্ত':state.configured?'Google Calendar-এ সেভ করতে সাইন ইন করুন।':'Google Calendar খুললে Save চাপুন।';
  $('signin').hidden=!state.configured;$('signin').textContent=state.connected?'সাইন আউট':'Google-এ সাইন ইন';
  $('info').showModal();
 }
-$('account').onclick=help;
+$('tips').onclick=help;
+$('account').onclick=()=>state.configured&&!state.connected?connect():help();
+function accountLabel(){
+ const btn=$('account'),label=state.connected?state.email||'Google সংযুক্ত':state.configured?'সাইন ইন':'Google সেটআপ';
+ btn.title=label;
+ const span=btn.querySelector('span'),at=label.lastIndexOf('@');
+ if(at>0)span.replaceChildren(label.slice(0,at),document.createElement('wbr'),label.slice(at));
+ else span.textContent=label;
+ btn.classList.toggle('linked',!!state.connected);
+}
 $('signin').onclick=async()=>{
  if(saving)return;
  if(state.connected){
@@ -78,7 +88,7 @@ function updateBatch(){
  $('batch').hidden=!state.configured||demo||!$('cards').children.length;
  $('saveAll').hidden=!n;
  $('saveAll').disabled=saving||!!$('cards').querySelector('[data-busy=yes]');
- $('saveAll').textContent=state.connected?(n===1?'Google Calendar-এ সেভ করুন':'সব সেভ করুন ('+n.toLocaleString('bn')+')'):'একসঙ্গে সেভ করতে Google-এ সাইন ইন করুন';
+ $('saveAll').textContent=state.connected?(n===1?'সেভ করুন':'সব সেভ করুন ('+n.toLocaleString('bn')+')'):'সাইন ইন করে সেভ করুন';
 }
 function restore(){
  if(!params.has('auth'))return;
@@ -94,7 +104,7 @@ function restore(){
  if(!state.connected)msg('Google সংযোগ হয়নি। মালিকের অ্যাকাউন্ট বেছে Calendar-এর অনুমতি দিন।');
 }
 const ready=api('status').then(data=>{
- state=data;$('account').querySelector('span').textContent=state.connected?'Google সংযুক্ত':state.configured?'Google-এ সাইন ইন':'সহায়তা';
+ state=data;accountLabel();
  $('method').querySelector('[value=cloud]').hidden=!state.vision;
  restore();updateBatch();
 }).catch(()=>{});
@@ -115,11 +125,23 @@ function validDate(el){
 $('snap').onclick=()=>startPhoto('camera');$('browse').onclick=()=>startPhoto('file');
 $('file').onchange=$('camera').onchange=e=>{const f=e.target.files[0];if(f)load(URL.createObjectURL(f))};
 $('demo').onclick=()=>load(isMonth(demoLayout)?'/months/demo'+demoLayout+'.jpg':'/sample-'+demoLayout+'.jpg');
+const autoKey='calendar.quickOCR';
+function pickOrRead(){
+ let method;
+ try{method=localStorage.getItem(autoKey)}catch{}
+ const quick=!demo&&['hand','local'].includes(method);
+ $('autoRead').checked=quick;
+ if(quick){
+  $('method').value=method;
+  if(chosen.size&&chosen.size<=8)return readSelected();
+ }
+ openPick();
+}
 async function load(url){
  try{
   demo=url.startsWith('/');$('summary').textContent='';show('loading');sample=null;chosen.clear();$('method').value='hand';const img=new Image();
   img.src=url;await img.decode();source=resize(img,mode==='one'?1300:3800);
-  if(mode==='one'){addCrop($('chosen').value,source);openPick();return}
+  if(mode==='one'){addCrop($('chosen').value,source);pickOrRead();return}
   detect(true);
  }catch(err){show('home');msg('ছবি পড়া যায়নি। JPG বা PNG দিয়ে চেষ্টা করুন।')}
  finally{if(url.startsWith('blob:'))URL.revokeObjectURL(url)}
@@ -193,7 +215,7 @@ function scanPage(){
  try{
   chosen.clear();sample=source.getContext('2d',{willReadFrequently:true}).getImageData(0,0,source.width,source.height);
   for(const {date} of cells(layout))crop(date);
-  openPick();
+  pickOrRead();
  }catch(e){show('align');draw();msg(e.message)}
 }
 $('addcrop').onclick=()=>{if(validDate($('extra'))){crop($('extra').value,true);chosen.get($('extra').value).selected=true;renderCrops()}};
@@ -216,6 +238,7 @@ function renderCrops(){
 }
 $('back').onclick=()=>{show(mode==='one'?'home':'align');if(mode!=='one')draw()};
 function privacy(){
+ $('quick').hidden=!['hand','local'].includes($('method').value)||demo;
  $('privacy').textContent=$('method').value==='cloud'?'বাছা ঘরের ছবি Gemini-তে যাবে।':$('method').value==='hand'?'প্রথমবার প্রায় ৯০ MB ডাউনলোড হবে। ছবি এই ডিভাইসেই থাকবে।':'';
  $('read').disabled=busy||($('method').value==='cloud'&&!state.vision);
 }
@@ -266,6 +289,10 @@ async function readSelected(){
    if(!rows.length)rows=[{title:'',time:'',uncertain:true}];
    for(const r of rows)addEvent({...p,...r});
   });
+  if(!demo)try{
+   if($('autoRead').checked&&['hand','local'].includes(method))localStorage.setItem(autoKey,method);
+   else localStorage.removeItem(autoKey);
+  }catch{}
   $('reviewTitle').textContent=mode==='sheet'?pageName():'ইভেন্ট';$('repick').hidden=false;show('review');
  }catch(e){openPick();msg((e.message||'ছবি পড়া যায়নি।')+' প্রয়োজনে “দেখে নিজে লিখুন” বাছুন।')}
  finally{busy=false;$('back').disabled=false;$('method').disabled=false;privacy()}
@@ -285,7 +312,7 @@ function addEvent(item){
  el.draft=()=>({title:q('.title').value,date:q('.date').value,time:q('.time').value,minutes:q('.minutes').value});
  const read=()=>fields(el.draft());
  q('.remove').onclick=()=>{el.remove();updateBatch()};
- function reset(){delete el.dataset.done;$('summary').textContent='';out.replaceChildren();q('.duration').hidden=q('.minutes').disabled=!q('.time').value;sync.hidden=false;sync.textContent=demo?'নমুনা · সেভ বন্ধ':state.connected?'আগের ইভেন্ট মিলিয়ে দেখুন':'Google Calendar-এ খুলুন';sync.disabled=demo;updateBatch()}
+ function reset(){delete el.dataset.done;$('summary').textContent='';out.replaceChildren();q('.duration').hidden=q('.minutes').disabled=!q('.time').value;sync.hidden=false;sync.textContent=demo?'নমুনা · সেভ বন্ধ':state.connected?'আগের ইভেন্ট দেখুন':'Google Calendar-এ খুলুন';sync.disabled=demo;updateBatch()}
  el.oninput=reset;reset();
  async function act(op,prior={}){
   if(saving||demo||el.dataset.busy==='yes')return;
@@ -301,13 +328,13 @@ function addEvent(item){
     button('নতুন ইভেন্ট সেভ করুন',()=>act('create'));
    }else {el.dataset.done=result.status;out.textContent=({created:'সেভ হয়েছে।',updated:'পরিবর্তন হয়েছে।',duplicate:'একই ইভেন্ট আগে থেকেই আছে।'})[result.status]}
   }catch(e){if(e.status===401)expired();reset();out.textContent=e.message}
-  finally{el.dataset.busy='';el.querySelectorAll('button,input,select').forEach(b=>b.disabled=false);q('.minutes').disabled=!q('.time').value;updateBatch()}
+  finally{el.dataset.busy='';el.querySelectorAll('button,input,select').forEach(b=>b.disabled=false);q('.minutes').disabled=!q('.time').value;updateBatch();if(el.dataset.done)finish()}
  }
  sync.onclick=()=>act('check');$('cards').append(el);updateBatch();
 }
 function expired(){
  state.connected=state.vision=false;
- $('account').querySelector('span').textContent='Google-এ সাইন ইন';
+ state.email=null;accountLabel();
  $('method').querySelector('[value=cloud]').hidden=true;
  updateBatch();
 }
@@ -317,7 +344,7 @@ $('saveAll').onclick=async()=>{
  const rows=pending();
  if(!rows.length)return;
  const report=$('summary'),bn=n=>n.toLocaleString('bn');
- const lock=[...document.querySelectorAll('#review button,#cards input,#cards select,#restart,#account')].filter(el=>!el.disabled);
+ const lock=[...document.querySelectorAll('#review button,#cards input,#cards select,#restart,#account,#tips')].filter(el=>!el.disabled);
  saving=true;lock.forEach(el=>el.disabled=true);
  report.textContent='সেভ হচ্ছে…';
  try{
@@ -337,6 +364,7 @@ $('saveAll').onclick=async()=>{
   const duplicates=outcomes.filter(r=>r.status==='duplicate').length;
   const left=pending().length;
   report.textContent=[saved&&bn(saved)+'টি সেভ হয়েছে।',duplicates&&bn(duplicates)+'টি আগেই আছে।',left&&bn(left)+'টি বাকি।'].filter(Boolean).join(' ');
+  if(!left)finish();
  }catch(e){
   report.textContent=e.message;
   const el=rows[e.index];
@@ -345,3 +373,21 @@ $('saveAll').onclick=async()=>{
   saving=false;lock.forEach(el=>el.disabled=false);updateBatch();
  }
 };
+
+function finish(){
+ const rows=[...$('cards').children];
+ if(step!=='review'||!rows.length||rows.some(el=>!['created','updated','duplicate'].includes(el.dataset.done)))return;
+ const count=status=>rows.filter(el=>el.dataset.done===status).length;
+ const saved=count('created'),updated=count('updated'),existing=count('duplicate');
+ $('doneTitle').textContent=saved?'সেভ হয়েছে!':updated?'আপডেট হয়েছে!':'আগেই সেভ করা আছে';
+ $('doneCount').textContent=[[saved,'টি নতুন'],[updated,'টি আপডেট'],[existing,'টি আগেই ছিল']].filter(([n])=>n).map(([n,t])=>n.toLocaleString('bn')+t).join(' · ')+' · Google Calendar';
+ show('complete');$('doneTitle').focus({preventScroll:true});
+}
+function home(){
+ if(mode==='one')$('one').click();
+ chosen.clear();source=sample=null;points=[];demo=false;
+ $('cards').replaceChildren();$('crops').replaceChildren();$('summary').textContent='';
+ $('photo').width=0;setLayout(initial);show('home');$('snap').focus({preventScroll:true});
+}
+$('homeButton').onclick=home;
+$('again').onclick=()=>{home();startPhoto('camera')};

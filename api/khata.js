@@ -24,7 +24,7 @@ export default async function handler(req,res){
  const c=open(req.headers.cookie?.match(/(?:^|; *)khata=([^;]+)/)?.[1]);
  const set=(v,secs)=>res.setHeader('Set-Cookie','khata='+(secs?seal({...v,exp:Date.now()+secs*1000}):'')+'; HttpOnly; Path=/api; SameSite=Lax; Max-Age='+secs+(origin.startsWith('https:')?'; Secure':''));
  const valid=configured&&!!c.token&&c.email===env.OWNER_EMAIL.toLowerCase().trim();
- if(req.method==='GET'&&op==='status')return reply(200,{configured,connected:valid,vision:!!(valid&&env.GEMINI_API_KEY)});
+ if(req.method==='GET'&&op==='status')return reply(200,{configured,connected:valid,email:valid?c.email:null,vision:!!(valid&&env.GEMINI_API_KEY)});
  if(!configured)return reply(503,{error:'সার্ভারে Google সেটআপ বাকি।'});
  if(req.method==='GET'&&op==='login'){
   const layout=/^(rows|columns|[1-9]|1[012])$/.test(q.get('layout'))?q.get('layout'):'auto';

@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>খাতা • Calendar Scanner</title><meta name="theme-color" content="#e4f6f5">
+<title>Calendar · 2027</title><meta name="theme-color" content="#d8eaff">
 <link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/home.css"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon.png">
 </head><body class="on-home">
 <div class="ambient" aria-hidden="true"></div>
-<header><div class="bar"><a href="/" class="brand"><img width="39" height="39" alt="" src="/icon.svg">খাতা <span>২০২৭</span></a><button class="quiet" id="account"><svg aria-hidden="true" focusable="false" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><path d="M9.4 9a2.65 2.65 0 1 1 4.1 2.25c-1.05.68-1.5.95-1.5 2.25M12 16.7v.1"/></svg><span>সহায়তা</span></button></div></header>
+<header><div class="bar"><a href="/" class="brand"><img width="39" height="39" alt="" src="/icon.svg">Calendar</a><div class="tools"><button class="quiet" id="tips" aria-label="সহায়তা"><svg aria-hidden="true" focusable="false" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><path d="M9.4 9a2.65 2.65 0 1 1 4.1 2.25c-1.05.68-1.5.95-1.5 2.25M12 16.7v.1"/></svg></button><button class="quiet" id="account"><b aria-hidden="true">G</b><span>Google</span></button></div></div></header>
 <main>
 <section id="home">
 <div class="panel">
@@ -13,10 +13,10 @@
 <div class="settings">
 <h1>নোট <span>স্ক্যান করুন</span></h1>
 <label hidden id="oneDate"><input aria-label="নোটের তারিখ" id="chosen" type="date" min="2027-01-01" max="2027-12-31"></label>
-<p id="tip">পুরো পাতার ছবি তুলুন। অ্যাপ মাস চিনে নেবে।</p>
+<p id="tip">চার কোণা যেন ছবিতে থাকে।</p>
 <div class="actions"><button id="snap" class="primary"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12.5" r="4.2"/></svg>ছবি তুলুন</button><button id="browse"><svg aria-hidden="true" focusable="false" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.6"/><path d="m3 17 4-4 3 3 5-6 6 6"/></svg>গ্যালারি</button></div>
 <input hidden type="file" id="camera" accept="image/*" capture="environment"><input hidden type="file" id="file" accept="image/*">
-<div class="lower"><button class="quiet" id="one" aria-pressed="false"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/><rect x="8" y="8" width="8" height="8" rx="1.8"/></svg><span>শুধু একটি ঘর</span></button><button class="quiet" id="manual"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16-1 5 5-1 13-13a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L4 16Zm10-10 4 4M14 21h7"/></svg>নিজে লিখুন</button><button class="quiet" id="demo"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><path fill="currentColor" stroke-width="1" d="m10 8 6 4-6 4Z"/></svg>নমুনা</button></div>
+<div class="lower"><button class="quiet" id="one" aria-pressed="false"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m8 0h3a2 2 0 0 0 2-2v-3"/><rect x="8" y="8" width="8" height="8" rx="1.8"/></svg><span>একটি ঘর</span></button><button class="quiet" id="manual"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16-1 5 5-1 13-13a2 2 0 0 0 0-2.8l-1.2-1.2a2 2 0 0 0-2.8 0L4 16Zm10-10 4 4M14 21h7"/></svg>নিজে লিখুন</button><button class="quiet" id="demo"><svg aria-hidden="true" focusable="false" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.25"/><path fill="currentColor" stroke-width="1" d="m10 8 6 4-6 4Z"/></svg>নমুনা</button></div>
 </div></div></section>
 <section id="loading" hidden><div class="loader"></div><h1>নোট পড়ছি…</h1></section>
 <section id="align" hidden><h1>কোণা মেলান</h1>
@@ -31,20 +31,32 @@
 <div id="crops"></div>
 <div class="actions" id="forgot"><input type="date" aria-label="বাদ পড়া তারিখ" id="extra" min="2027-01-01" max="2027-12-31"><button id="addcrop">ঘর যোগ করুন</button></div>
 <label><select id="method" aria-label="পদ্ধতি"><option value="hand">ইংরেজি হাতের লেখা · TrOCR</option><option value="local">বাংলা ও ইংরেজি</option><option value="cloud" hidden>Gemini • হাতের লেখা</option><option value="type">দেখে নিজে লিখুন</option></select></label>
+<label id="quick"><input id="autoRead" type="checkbox">পরের বার সরাসরি পড়ুন</label>
 <details id="dictionary"><summary>ব্যক্তিগত অভিধান</summary><div class="actions"><input id="word" aria-label="নতুন শব্দ" placeholder="শব্দ বা নাম" maxlength="180"><button id="addword">যোগ করুন</button></div><div id="words"></div></details>
 <p id="privacy"></p><div class="actions"><button id="back">পেছনে</button><button id="read" class="primary">লেখা পড়ুন</button></div></section>
 <section id="review" hidden><h1><span id="reviewTitle">ইভেন্ট</span></h1>
 <div id="cards"></div>
 <div id="batch" hidden><div id="summary" role="status" aria-live="polite"></div><button class="primary" id="saveAll">সব সেভ করুন</button></div>
 <div class="actions"><button id="another">＋ ইভেন্ট</button><button id="repick">ঘর বাছুন</button></div></section>
+<section id="complete" hidden aria-labelledby="doneTitle">
+<div class="finish">
+<div class="burst" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+<svg viewBox="0 0 120 120" fill="none"><defs><linearGradient id="shine" x2="0.4" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#bcfff2"/></linearGradient></defs>
+<g fill="url(#shine)" stroke="#fff" stroke-width="2.5" stroke-linejoin="round">
+<rect x="16" y="52" width="19" height="48" rx="7"/><path d="M44 55C50 46 60 38 61 21C62 11 76 14 78 26C79 32 77 39 75 46H96C104 46 109 52 107 60L100 90Q98 101 86 101H61Q51 101 44 96Z"/></g>
+<circle cx="25.5" cy="90" r="3" fill="#038b89"/></svg></div>
+<h1 id="doneTitle" tabindex="-1">সেভ হয়েছে!</h1><p id="doneCount"></p>
+<button class="primary" id="again">Scan Again</button>
+<button id="homeButton">Back to Home</button>
+</div></section>
 <div id="message" role="status" aria-live="polite"></div>
 <button class="quiet" id="restart" hidden>নতুন স্ক্যান</button>
 
 </main>
 <dialog id="info"><form method="dialog"><button class="close" aria-label="বন্ধ করুন">×</button></form><h2>স্ক্যানের টিপস</h2>
-<p>কালো বা নীল কলমে লিখুন। চার কোণা ও নিচের মাসের সারি ছবিতে রাখুন। QR স্ক্যান করতে হবে না।</p>
+<p>কালো বা নীল কলমে লিখুন। চার কোণা ও মাসের নাম ছবিতে রাখুন।</p>
 <p>প্রিন্ট কপি · <a href="/Khata-2027-A4.pdf" target="_blank" rel="noopener">A4</a> · <a href="/Khata-2027-columns.pdf" target="_blank" rel="noopener">A1 মাস ওপরে</a> · <a href="/Khata-2027-rows.pdf" target="_blank" rel="noopener">A1 মাস বাঁয়ে</a></p>
-<p>ছবি ফোনেই পড়া হয়। হাতের লেখা মিলিয়ে নিন। সময় ঢাকা অনুযায়ী। সময় ফাঁকা রাখলে সারাদিনের ইভেন্ট হবে।</p>
+<p>ঢাকার সময়। সময় না দিলে সারাদিনের ইভেন্ট হবে।</p>
 <p id="linkstatus"></p><button class="primary" hidden id="signin">Google সংযোগ</button>
 <p><a href="/privacy.html" target="_blank" rel="noopener">ডেটা ও গোপনীয়তা</a></p>
 </dialog>

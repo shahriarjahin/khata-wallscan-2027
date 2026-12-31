@@ -43,6 +43,8 @@ test('OAuth callback, owner, origin, duplicates and logout with a simulated Cale
  assert.ok(headers['Set-Cookie'].includes('HttpOnly'));
  assert.ok(headers['Set-Cookie'].includes('Secure'));
  assert.equal((await run('?action=status',cookie)).data.connected,true);
+ assert.equal((await run('?action=status',cookie)).data.email,email);
+ assert.equal((await run('?action=status')).data.email,null);
  const note={date:'2027-05-12',title:'বাংলা নোট',time:'17:00'};
  assert.equal((await run('?action=create',cookie,note,'https://elsewhere.example')).status,403);
  assert.equal(appointments.length,0);
