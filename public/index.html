@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="bn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>খাতা • Calendar Scanner</title><meta name="theme-color" content="#f5f8f7">
+<link rel="stylesheet" href="/style.css"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon.png">
+</head><body>
+<header><div class="bar"><a href="/" class="brand"><img width="39" height="39" alt="" src="/icon.svg">খাতা <span>২০২৭</span></a><button class="quiet" id="account">Google Calendar</button></div></header>
+<main>
+<section id="home">
+<div class="intro"><h1>ক্যালেন্ডারের নোট স্ক্যান করুন</h1>
+<p>হাতে লেখা বাংলা বা ইংরেজি নোটের ছবি তুলুন। তারিখ আর সময় মিলিয়ে Google Calendar-এ যোগ করুন।</p></div>
+<div class="panel">
+<div class="visual"><div class="sheet"><img id="example" src="/columns.png" alt="মাস ওপরে রাখা ক্যালেন্ডারের নমুনা"><i></i><i></i><i></i><i></i></div>
+<a id="pdf" target="_blank" rel="noopener" href="/Khata-2027-columns.pdf">A1 প্রিন্ট কপি খুলুন</a></div>
+<div class="settings">
+<fieldset><legend>মাসের নাম কোথায়?</legend><div class="switch">
+<label><input type="radio" name="layout" value="columns" checked><span>ওপরে</span></label>
+<label><input type="radio" name="layout" value="rows"><span>বাঁ পাশে</span></label></div></fieldset>
+<fieldset><legend>ছবিতে কী থাকবে?</legend><div class="switch">
+<label><input type="radio" name="mode" value="sheet" checked><span>পুরো পাতা</span></label>
+<label><input type="radio" name="mode" value="one"><span>একটি ঘর</span></label></div></fieldset>
+<label hidden id="oneDate">নোটের তারিখ<input id="chosen" type="date" min="2027-01-01" max="2027-12-31"></label>
+<p id="tip">ফোন আড়াআড়ি ধরুন। চারটি কালো চিহ্ন ও পুরো পাতাটি ফ্রেমে রাখুন।</p>
+<div class="actions"><button id="snap" class="primary"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Z"/><circle cx="12" cy="12.5" r="4.2"/></svg>ছবি তুলুন</button><button id="browse">ছবি বাছুন</button></div>
+<input hidden type="file" id="camera" accept="image/*" capture="environment"><input hidden type="file" id="file" accept="image/*">
+<button class="quiet" id="demo">নমুনা দিয়ে দেখুন</button>
+</div></div>
+<div class="lower"><button class="quiet" id="manual">＋ নিজে ইভেন্ট লিখুন</button><button class="quiet help">ব্যবহারবিধি</button></div>
+</section>
+<section id="align" hidden><h1>চার কোণা মিলিয়ে নিন</h1><p id="hint"></p><div class="stage"><canvas id="photo"></canvas></div>
+<div class="actions"><button id="rotate">৯০° ঘোরান</button><button id="reset">আবার চিহ্ন দিন</button><button id="cut" class="primary">নোট খুঁজুন</button></div></section>
+<section id="pick" hidden><h1>লেখা আছে এমন ঘর বাছুন</h1><p>ঘর ও তারিখ মিলিয়ে নিন। ভুল থাকলে নির্বাচন সরান। বাদ পড়া তারিখ নিচ থেকে যোগ করা যাবে।</p>
+<div id="crops"></div>
+<div class="actions" id="forgot"><input type="date" aria-label="বাদ পড়া তারিখ" id="extra" min="2027-01-01" max="2027-12-31"><button id="addcrop">ঘর যোগ করুন</button></div>
+<label>লেখা পড়ার পদ্ধতি<select id="method"><option value="local">ফোনেই পড়ুন • বাংলা + English</option><option value="cloud">Gemini • হাতের লেখা</option><option value="type">দেখে নিজে লিখুন</option></select></label>
+<p id="privacy"></p><div class="actions"><button id="back">পেছনে</button><button id="read" class="primary">লেখা পড়ুন</button></div></section>
+<section id="review" hidden><h1>ইভেন্ট মিলিয়ে নিন</h1><p>সময় ঢাকা অনুযায়ী। সময় ফাঁকা রাখলে সারাদিনের ইভেন্ট হবে। ভুল পড়লে নিচেই সংশোধন করুন।</p>
+<div id="cards"></div><div class="actions"><button id="another">＋ আরও একটি ইভেন্ট</button><button id="repick">আবার ঘর বাছুন</button></div></section>
+<div id="message" role="status" aria-live="polite"></div>
+<button class="quiet" id="restart" hidden>নতুন স্ক্যান শুরু করুন</button>
+<footer><img src="/river.png" alt=""><span>বাংলাদেশ &nbsp; / &nbsp; ২০২৭</span></footer>
+</main>
+<dialog id="info"><form method="dialog"><button class="close" aria-label="বন্ধ করুন">×</button></form><h2>খাতা ব্যবহার করুন</h2>
+<p id="linkstatus"></p><button class="primary" id="signin">Google সংযোগ</button>
+<p>ছবিতে তারিখ ও লেখা স্পষ্ট রাখুন। নীল বা কালো কলম ব্যবহার করুন। মার্কার না মিললে কোণাগুলো নিজে দেখিয়ে দিন। খুব ছোট লেখা হলে একটি ঘরের ছবি তুলুন।</p>
+<p>ফোনের OCR স্পষ্ট ছাপা অক্ষরে ভালো কাজ করে। হাতের লেখা ভুল হতে পারে। Gemini বেছে নিলে শুধু নির্বাচিত ঘরের ছবি Google-এর কাছে যাবে। এই অ্যাপ ছবি স্থায়ীভাবে জমা রাখে না।</p>
+<p>একই দিনে খাতা থেকে যোগ করা ইভেন্ট মিলিয়ে বদলাতে চাইলে Google সংযোগ চালু রাখুন। কাগজের লেখা মুছলে Calendar থেকে কিছু মুছবে না।</p>
+</dialog>
+<template id="card"><article>
+<div class="cardhead"><strong></strong><button class="quiet remove">বাদ দিন</button></div><div class="snippet"></div>
+<label>কাজ বা অনুষ্ঠানের নাম<input class="title" maxlength="180" placeholder="যেমন, বইমেলা"></label>
+<div class="fields"><label>তারিখ<input class="date" type="date" min="2027-01-01" max="2027-12-31"></label>
+<label>শুরু<input type="time" class="time"></label><label>সময়কাল<select class="minutes"><option value="15">১৫ মিনিট</option><option value="30">৩০ মিনিট</option><option value="60" selected>১ ঘণ্টা</option><option value="90">৯০ মিনিট</option><option value="120">২ ঘণ্টা</option></select></label></div>
+<button class="sync primary"></button><div class="result" role="status"></div></article></template>
+<script type="module" src="/app.js"></script></body></html>
