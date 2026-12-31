@@ -124,3 +124,25 @@ export function extract(image,cell,project){
  }
  return {width,height,pixels,count,date:cell.date};
 }
+
+// Resample only selected handwriting crops. Keep the original detector unchanged.
+export function smoothCrop({width:iw,height:ih,data},cell,project){
+ const scale=cell.monthly?11:7;
+ const width=Math.round(cell.w*scale),height=Math.round(cell.h*scale);
+ const out=new ImageData(width,height);
+ for(let j=0;j<height;j++)for(let i=0;i<width;i++){
+  const [u,v]=project(cell.x+cell.w*(i+.5)/width,cell.y+cell.h*(j+.5)/height);
+  const x=Math.max(0,Math.min(iw-1,u)),y=Math.max(0,Math.min(ih-1,v));
+  const l=Math.floor(x),t=Math.floor(y),fx=x-l,fy=y-t;
+  const p=(t*iw+l)*4,dx=l<iw-1?4:0,dy=t<ih-1?4*iw:0;
+  const q=(j*width+i)*4;
+  for(let k=0;k<3;k++){
+   const a=p+k;
+   out.data[q+k]=(1-fy)*((1-fx)*data[a]+fx*data[a+dx])+fy*((1-fx)*data[a+dy]+fx*data[a+dy+dx]);
+  }
+  const [r,g,b]=[out.data[q],out.data[q+1],out.data[q+2]];
+  if(r>g*1.22&&r>b*1.11&&r>110)out.data.fill(255,q,q+3);
+  out.data[q+3]=255;
+ }
+ return out;
+}

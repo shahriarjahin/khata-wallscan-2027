@@ -16,7 +16,7 @@
 
 ৩. সরাসরি [calendar.jahin.tech](https://calendar.jahin.tech/) খুলে “ছবি তুলুন” চাপুন। আলাদা করে QR স্ক্যান বা মাস বাছতে হবে না। চার কোণার চিহ্ন ও মাসের পাশের কালো প্রতীকসহ পুরো পাতা ফ্রেমে রাখুন। গ্যালারি থেকেও ছবি বাছতে পারবেন। অ্যাপ আগে প্রতীক দেখে মাস চেনে। পুরোনো পাতায় নিচের মাসের সারি ব্যবহার করে। না চিনলে মাস ও কোণা মিলিয়ে নিন। শুধু একটি ঘরের ছবি তুললে তারিখ দিতে হবে।
 
-৪. সর্বোচ্চ আটটি লেখা শনাক্ত হলে ফোনে সেগুলো সরাসরি পড়া হবে। বেশি ঘর থাকলে একবারে আটটি বাছুন। ইভেন্টের তারিখ, নাম, সময় মিলিয়ে নিন। ভুল বা বাদ পড়া ঘরের জন্য “ঘর বাছুন” চাপুন। ঘরের অতিরিক্ত ইভেন্ট হাতে যোগ করা যায়। সময় ঢাকার স্থানীয় সময়। সময় ছাড়া সারাদিনের ইভেন্ট হবে।
+৪. একবারে সর্বোচ্চ আটটি ঘর বেছে নিন। ইংরেজি হাতের লেখার জন্য TrOCR বা বাংলা লেখার জন্য “বাংলা ও ইংরেজি” বেছে “লেখা পড়ুন” চাপুন। ইভেন্টের তারিখ, নাম, সময় মিলিয়ে নিন। ভুল বা বাদ পড়া ঘরের জন্য “ঘর বাছুন” চাপুন। ঘরের অতিরিক্ত ইভেন্ট হাতে যোগ করা যায়। সময় ঢাকার স্থানীয় সময়। সময় ছাড়া সারাদিনের ইভেন্ট হবে।
 
 ৫. Google-এ সাইন ইন করে Calendar অনুমতি দিন। ইভেন্টগুলো যাচাই করুন, অপ্রয়োজনীয় নোট বাদ দিন। “সব সেভ করুন” চাপলে প্রতিটি ইভেন্ট মূল ক্যালেন্ডারে যোগ হবে। পুরো তালিকা যাচাই হয়, তারপর একবারে একটি করে পাঠানো হয়। একই নাম, তারিখ, শুরু ও শেষ সময়ের ইভেন্ট থাকলে সেটি বাদ যায়। সেভ অসম্পূর্ণ থাকলে শুধু বাকি ইভেন্ট আবার পাঠান। আগে সেভ করা ইভেন্ট বদলাতে “আগের ইভেন্ট মিলিয়ে দেখুন” বাছুন। কাগজে মুছে দিলে ক্যালেন্ডার থেকে কোনো ইভেন্ট মুছে যায় না।
 
@@ -44,3 +44,25 @@
 Node.js 22.9+ দিয়ে `npm run dev` চালিয়ে http://127.0.0.1:4174 খুলুন। `npm test` নেটওয়ার্ক বা Google credentials ছাড়াই চলে। প্রয়োজনে .env.example থেকে .env.local বানান। স্থানীয় OAuth পরীক্ষার জন্য একই origin ও /api/khata callback Google-এ আলাদাভাবে নিবন্ধন করুন। নতুন পরিবেশে SESSION_SECRET অন্তত ৩২ অক্ষরের নিরাপদ দৈব মান দিন।
 
 OCR uses [Tesseract.js](https://github.com/naptha/tesseract.js), [Tesseract.js-core](https://github.com/naptha/tesseract.js-core) and Bengali / English trained data. Bundled licenses are under public/ocr/.
+
+### Local English handwriting
+Run `npm run build` before serving public/ (automatic on Vercel and npm run dev).
+The first build fetches SHA-256 checked assets from jsDelivr and Hugging Face.
+Use Node 22+. Deploy public/trocr/ with the other static files. Serve .mjs as
+JavaScript and .wasm as application/wasm. No API key is required for TrOCR.
+
+Select the desired cells and choose English handwriting. Clicking Read loads
+about 90 MB from the same origin on first use. The local module worker runs
+the quantized model one line at a time. Browser caches may be cleared. The
+whole website is not an offline PWA. Use the Bengali/English mode, optional
+Gemini mode or manual entry for other scripts or unsupported browsers.
+
+Review every title. Click the remember action after editing a TrOCR title
+to store the original and corrected pair locally. The picker dictionary
+lists and deletes entries, including manually added names. Up to 200 entries
+are kept per browser origin. Similar titles are suggestions only. Calendar
+events change only through the existing review and save controls.
+
+Model [Xenova/trocr-small-handwritten](https://huggingface.co/Xenova/trocr-small-handwritten)
+(MIT, converted from Microsoft TrOCR), [Transformers.js 3.8.1](https://github.com/huggingface/transformers.js)
+(Apache-2.0), [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT).

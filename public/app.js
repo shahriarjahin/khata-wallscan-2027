@@ -1,4 +1,6 @@
-import {cells,findTargets,extract,projection,identify,isMonth} from './grid.js';
+import {setupDictionary,attachSuggestions} from './dictionary.js';
+import {handwriting} from './hand.js';
+import {smoothCrop,cells,findTargets,extract,projection,identify,isMonth} from './grid.js';
 import {parseNote,fields,calendarUrl} from './events.js';
 import {saveReviewed} from './save.js';
 const $=id=>document.getElementById(id);
@@ -6,6 +8,7 @@ const params=new URLSearchParams(location.search);
 let saving=false,demo=false;
 let state={},source,points=[],sample,chosen=new Map(),worker,layout=null,mode='sheet',step='home',busy=false;
 const msg=t=>{$('message').textContent=t;if(t)$('message').scrollIntoView({block:'nearest'})};
+setupDictionary(msg);
 const fmt=d=>new Date(d+'T12:00:00+06:00').toLocaleDateString('bn-BD',{day:'numeric',month:'long',weekday:'short',timeZone:'Asia/Dhaka'});
 function show(name){
  document.body.classList.toggle('on-home',name==='home');
@@ -114,9 +117,9 @@ $('file').onchange=$('camera').onchange=e=>{const f=e.target.files[0];if(f)load(
 $('demo').onclick=()=>load(isMonth(demoLayout)?'/months/demo'+demoLayout+'.jpg':'/sample-'+demoLayout+'.jpg');
 async function load(url){
  try{
-  demo=url.startsWith('/');$('summary').textContent='';show('loading');sample=null;chosen.clear();$('method').value='local';const img=new Image();
+  demo=url.startsWith('/');$('summary').textContent='';show('loading');sample=null;chosen.clear();$('method').value='hand';const img=new Image();
   img.src=url;await img.decode();source=resize(img,mode==='one'?1300:3800);
-  if(mode==='one'){addCrop($('chosen').value,source);await readSelected();return}
+  if(mode==='one'){addCrop($('chosen').value,source);openPick();return}
   detect(true);
  }catch(err){show('home');msg('ছবি পড়া যায়নি। JPG বা PNG দিয়ে চেষ্টা করুন।')}
  finally{if(url.startsWith('blob:'))URL.revokeObjectURL(url)}
@@ -190,7 +193,7 @@ function scanPage(){
  try{
   chosen.clear();sample=source.getContext('2d',{willReadFrequently:true}).getImageData(0,0,source.width,source.height);
   for(const {date} of cells(layout))crop(date);
-  if(chosen.size&&chosen.size<=8)readSelected();else openPick();
+  openPick();
  }catch(e){show('align');draw();msg(e.message)}
 }
 $('addcrop').onclick=()=>{if(validDate($('extra'))){crop($('extra').value,true);chosen.get($('extra').value).selected=true;renderCrops()}};
@@ -213,7 +216,7 @@ function renderCrops(){
 }
 $('back').onclick=()=>{show(mode==='one'?'home':'align');if(mode!=='one')draw()};
 function privacy(){
- $('privacy').textContent=$('method').value==='cloud'?'বাছা ঘরের ছবি Gemini-তে যাবে।':'';
+ $('privacy').textContent=$('method').value==='cloud'?'বাছা ঘরের ছবি Gemini-তে যাবে।':$('method').value==='hand'?'প্রথমবার প্রায় ৯০ MB ডাউনলোড হবে। ছবি এই ডিভাইসেই থাকবে।':'';
  $('read').disabled=busy||($('method').value==='cloud'&&!state.vision);
 }
 $('method').onchange=privacy;ready.then(privacy);
@@ -248,6 +251,12 @@ async function readSelected(){
  try{
   let results=[];
   if(method==='cloud')results=(await api('scan',{images:picks.map(x=>x.src.split(',')[1])})).items;
+  if(method==='hand')for(const [index,pick] of picks.entries()){
+   const status=t=>msg((index+1)+' / '+picks.length+' · '+t);status('TrOCR');
+   const input=sample?smoothCrop(sample,cells(layout).find(c=>c.date===pick.date),projection(points,layout)):pick.src;
+   const raw=await handwriting(input,status);
+   results.push({index,...parseNote(raw),hand:true});
+  }
   if(method==='local')for(let i=0;i<picks.length;i++){
    msg((i+1).toLocaleString('bn')+' / '+picks.length.toLocaleString('bn'));results.push({index:i,...await localOCR(picks[i].src)});
   }
@@ -272,6 +281,7 @@ function addEvent(item){
  if(item.src)q('.snippet').append(thumb(item.src));
  q('.minutes').value=String(item.minutes||60);
  q('.title').value=item.title||'';q('.date').value=item.date||'';q('.time').value=item.time||'';
+ if(item.hand)attachSuggestions(q('.title'));
  el.draft=()=>({title:q('.title').value,date:q('.date').value,time:q('.time').value,minutes:q('.minutes').value});
  const read=()=>fields(el.draft());
  q('.remove').onclick=()=>{el.remove();updateBatch()};

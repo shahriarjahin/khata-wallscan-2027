@@ -57,3 +57,8 @@ article{border-radius:16px}article .title{font-weight:600}
  article{padding:9px 12px 12px}.snippet img{height:57px}
 }
 @media(max-width:350px){.actions button{padding:8px;font-size:.91rem}#crops{grid-template-columns:1fr}.fields label:first-child{grid-column:1/-1}.fields,.fields:has(.duration[hidden]){grid-template-columns:1fr}}
+#dictionary{color:var(--green);margin:12px 0;overflow-wrap:anywhere}
+#dictionary summary{cursor:pointer;font-weight:650}
+#words{max-height:12rem;overflow:auto}
+#words button{margin-left:12px}
+article .quiet{overflow-wrap:anywhere;max-width:100%}

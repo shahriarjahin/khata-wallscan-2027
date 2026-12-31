@@ -15,7 +15,7 @@ const server=createServer(async(req,res)=>{
   }
   const f=resolve(root,'.'+(path==='/'?'/index.html':decodeURIComponent(path)));
   if(!f.startsWith(root+sep)||f.endsWith('.map'))throw Error();
-  const buf=await readFile(f);res.setHeader('Content-Type',({'.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.pdf':'application/pdf'})[extname(f)]||'application/octet-stream');res.end(buf);
+  const buf=await readFile(f);res.setHeader('Content-Type',({'.mjs':'text/javascript','.wasm':'application/wasm','.js':'text/javascript','.css':'text/css','.html':'text/html; charset=utf-8','.png':'image/png','.svg':'image/svg+xml','.jpg':'image/jpeg','.pdf':'application/pdf'})[extname(f)]||'application/octet-stream');res.end(buf);
  }catch{res.writeHead(404);res.end()}
 });
 server.listen(port,'127.0.0.1',()=>console.log('http://127.0.0.1:'+port));
