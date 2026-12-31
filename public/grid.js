@@ -1,11 +1,20 @@
 // Coordinates in A1 millimetres, measured from the top left. Corners are TL, TR, BR, BL.
 export const targets=[[11.5,11.5],[829.5,11.5],[829.5,582.5],[11.5,582.5]];
+export const a4Targets=[[9,9],[288,9],[288,201],[9,201]];
+export const isMonth=m=>Number.isInteger(m)&&m>=1&&m<=12;
 export const iso=(m,d)=>'2027-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0');
 export function cells(layout){
  const out=[];
  for(let m=1;m<=12;m++){
+  if(isMonth(layout)&&m!==layout)continue;
   const offset=new Date(Date.UTC(2027,m-1,1)).getUTCDay(), n=new Date(Date.UTC(2027,m,0)).getUTCDate();
   for(let d=1;d<=n;d++){
+   if(isMonth(layout)){
+    const k=offset+d-1,weekHeight=161/Math.ceil((offset+n)/7);
+    out.push({date:iso(m,d),x:6.75+(k%7)*40.5+.55,y:34+Math.floor(k/7)*weekHeight+8.1,
+     w:39.4,h:weekHeight-8.65,monthly:true});
+    continue;
+   }
    const i=offset+d-1, row=layout==='rows',w=799/(row?37:12),h=554/(row?12:37);
    const x=36+(row?i:m-1)*w+(row?0:9.25),y=34+(row?m-1:i)*h+(row?7:0);
    out.push({date:iso(m,d),x:16.82+.96*x,y:11.88+.96*y,w:.96*(w-(row?0:9.25)),h:.96*(h-(row?7:0))});
@@ -42,7 +51,7 @@ export function findTargets({data,width:w,height:h}){
  }
  return best.map(a=>a?.p||null);
 }
-export function projection(points){
+export function projection(points,layout){
  if(points.length!==4||points.some(v=>!v))throw Error('চারটি চিহ্ন দেখান।');
  const [[x0,y0],[x1,y1],[x2,y2],[x3,y3]]=points;
  for(let i=0;i<4;i++){
@@ -51,15 +60,47 @@ export function projection(points){
  }
  const dx=x0-x1+x2-x3,dy=y0-y1+y2-y3,det=(x1-x2)*(y3-y2)-(x3-x2)*(y1-y2);
  const g=(dx*(y3-y2)-dy*(x3-x2))/det,h=((x1-x2)*dy-(y1-y2)*dx)/det;
+ const [[ox,oy],,[ex,ey]]=isMonth(layout)?a4Targets:targets;
  return (x,y)=>{
-  const u=(x-11.5)/818,v=(y-11.5)/571,k=1+g*u+h*v;
+  const u=(x-ox)/(ex-ox),v=(y-oy)/(ey-oy),k=1+g*u+h*v;
   return [(x0+(x1-x0+g*x1)*u+(x3-x0+h*x3)*v)/k,(y0+(y1-y0+g*y1)*u+(y3-y0+h*y3)*v)/k];
  };
+}
+// Read the dark month tab at the foot of the page. The weekday band
+// disambiguates the two orientations and keeps A1 pages out of this path.
+export function identify(image,corners){
+ const {data,width,height}=image;
+ function meter(f,x,y,w,h){
+  let sum=0;
+  for(let i=0;i<15;i++)for(let j=0;j<7;j++){
+   const [a,b]=f(x+w*(i+.5)/15,y+h*(j+.5)/7);
+   const k=4*(Math.max(0,Math.min(height-1,Math.round(b)))*width+Math.max(0,Math.min(width-1,Math.round(a))));
+   sum+=(data[k]*.3+data[k+1]*.5+data[k+2]*.2);
+  }
+  return sum/105;
+ }
+ for(const turn of [0,2]){
+  const points=corners.map((_,i)=>corners[(i+turn)%4]);
+  const f=projection(points,1);
+  const paper=meter(f,68,7,23,4);
+  const band=meter(f,9,26.8,279,6.4);
+  if(band>paper*.78)continue;
+  const tabs=Array.from({length:12},(_,i)=>({m:i+1,v:meter(f,17+i*13,198.8,10.5,4.4)})).sort((a,b)=>a.v-b.v);
+  if(tabs[1].v-tabs[0].v>paper*.22&&tabs[0].v<paper*.66)return {layout:tabs[0].m,points};
+ }
+ for(const turn of [0,2]){
+  const points=corners.map((_,i)=>corners[(i+turn)%4]);
+  const f=projection(points);
+  const top=meter(f,57,35,742,8),side=meter(f,25,50,22,510);
+  if(Math.abs(top-side)>65)return {layout:top<side?'columns':'rows',points};
+ }
+ return null;
 }
 export function extract(image,cell,project){
  const {width:iw,height:ih,data}=image;
  const {x,y,w,h}=cell;
- const width=Math.round(w*7),height=Math.round(h*7),pixels=new Uint8ClampedArray(width*height*4);
+ const scale=cell.monthly?11:7;
+ const width=Math.round(w*scale),height=Math.round(h*scale),pixels=new Uint8ClampedArray(width*height*4);
  let count=0,sum=0;
  for(let j=0;j<height;j++)for(let i=0;i<width;i++){
   const [px,py]=project(x+w*(i+.5)/width,y+h*(j+.5)/height);
