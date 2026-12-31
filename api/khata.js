@@ -27,21 +27,23 @@ export default async function handler(req,res){
  if(req.method==='GET'&&op==='status')return reply(200,{configured,connected:valid,vision:!!(valid&&env.GEMINI_API_KEY)});
  if(!configured)return reply(503,{error:'সার্ভারে Google সেটআপ বাকি।'});
  if(req.method==='GET'&&op==='login'){
-  if(req.headers.host!==new URL(origin).host)return redirect(origin+'/api/khata?action=login&layout='+(q.get('layout')==='rows'?'rows':'columns'));
-  const state=randomBytes(24).toString('hex');set({state,layout:q.get('layout')==='rows'?'rows':'columns'},600);
+  const layout=/^(rows|columns|[1-9]|1[012])$/.test(q.get('layout'))?q.get('layout'):'auto';
+  if(req.headers.host!==new URL(origin).host)return redirect(origin+'/api/khata?action=login&layout='+layout);
+  const state=randomBytes(24).toString('hex');set({state,layout},600);
   return redirect('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,redirect_uri,response_type:'code',scope:'openid email https://www.googleapis.com/auth/calendar.events.owned',state,prompt:'select_account'}));
  }
  if(req.method==='GET'&&!op){
-  const back='/?layout='+(c.layout==='rows'?'rows':'columns');
-  if(!c.state||c.state!==q.get('state')||!q.get('code'))return redirect(back+'&auth=failed');
+  const back='/?'+(c.layout==='auto'||!c.layout?'':(Number(c.layout)?'month=':'layout=')+c.layout+'&');
+  if(!c.state||c.state!==q.get('state')||!q.get('code'))return redirect(back+'auth=failed');
   set({},0);
   try{
    const result=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,client_secret:env.GOOGLE_CLIENT_SECRET,code:q.get('code'),grant_type:'authorization_code',redirect_uri})});
-   const tok=await result.json();if(!tok.access_token)throw Error();
+   const tok=await result.json();
+   if(!tok.access_token||!tok.scope?.split(' ').includes('https://www.googleapis.com/auth/calendar.events.owned'))throw Error();
    const user=await (await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+tok.access_token}})).json();
    if(!user.email_verified||user.email.toLowerCase()!==env.OWNER_EMAIL.trim().toLowerCase())throw Error();
-   set({token:tok.access_token,email:user.email.toLowerCase()},Math.min(3500,tok.expires_in-30));return redirect(back+'&auth=ok');
-  }catch{return redirect(back+'&auth=failed')}
+   set({token:tok.access_token,email:user.email.toLowerCase()},Math.min(3500,tok.expires_in-30));return redirect(back+'auth=ok');
+  }catch{return redirect(back+'auth=failed')}
  }
  if(req.method!=='POST'||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json'))return reply(403,{error:'অনুমতি নেই।'});
  if(op==='logout'){set({},0);return reply(200,{ok:true})}

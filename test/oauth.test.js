@@ -1,0 +1,57 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import handler from '../api/khata.js';
+import {saveReviewed} from '../public/save.js';
+const origin='https://calendar.jahin.tech';
+const email='owner@example.test';
+const run=async(path,cookie='',body,ref=origin)=>{
+ const headers={};
+ let data;
+ const res={setHeader(k,v){headers[k]=v},end(value){data=value&&JSON.parse(value)}};
+ await handler({url:'/api/khata'+path,method:body?'POST':'GET',headers:{origin:ref,host:'calendar.jahin.tech',cookie,'content-type':'application/json'},body},res);
+ return {data,headers,status:res.statusCode,cookie:headers['Set-Cookie']?.split(';')[0]};
+};
+test('OAuth callback, owner, origin, duplicates and logout with a simulated Calendar',async t=>{
+ Object.assign(process.env,{APP_ORIGIN:origin,OWNER_EMAIL:email,SESSION_SECRET:'dummy'.repeat(10),GOOGLE_CLIENT_ID:'test',GOOGLE_CLIENT_SECRET:'dummy'});
+ const appointments=[];
+ let owner=false;
+ t.mock.method(globalThis,'fetch',async(url,req)=>{
+  if(url==='https://oauth2.googleapis.com/token')return Response.json({access_token:'dummy-token',expires_in:3600,scope:'openid email https://www.googleapis.com/auth/calendar.events.owned'});
+  if(url==='https://openidconnect.googleapis.com/v1/userinfo')return Response.json({email_verified:true,email:owner?email:'other@example.test'});
+  assert.ok(url.startsWith('https://www.googleapis.com/calendar/v3/calendars/primary/events'));
+  assert.equal(req.headers.Authorization,'Bearer dummy-token');
+  if(req.method==='GET')return Response.json({items:appointments});
+  assert.equal(req.method,'POST');
+  const item=JSON.parse(req.body);appointments.push(item);return Response.json(item);
+ });
+ const auth=async layout=>{
+  const begin=await run('?action=login&layout='+layout);
+  const u=new URL(begin.headers.Location);
+  assert.equal(u.searchParams.get('redirect_uri'),origin+'/api/khata');
+  assert.ok(u.searchParams.get('scope').includes('calendar.events.owned'));
+  const state=u.searchParams.get('state');
+  assert.ok(state);
+  const bad=await run('?code=stub&state=bad',begin.cookie);
+  assert.ok(bad.headers.Location.endsWith('auth=failed'));
+  return run('?code=stub&state='+state,begin.cookie);
+ };
+ const outsider=await auth('auto');
+ assert.equal(outsider.headers.Location,'/?auth=failed');
+ owner=true;
+ const {cookie,headers}=await auth('5');
+ assert.equal(headers.Location,'/?month=5&auth=ok');
+ assert.ok(headers['Set-Cookie'].includes('HttpOnly'));
+ assert.ok(headers['Set-Cookie'].includes('Secure'));
+ assert.equal((await run('?action=status',cookie)).data.connected,true);
+ const note={date:'2027-05-12',title:'বাংলা নোট',time:'17:00'};
+ assert.equal((await run('?action=create',cookie,note,'https://elsewhere.example')).status,403);
+ assert.equal(appointments.length,0);
+ const send=async e=>(await run('?action=create',cookie,e)).data;
+ const items=[note,{...note,title:'Study',time:''}];
+ assert.deepEqual((await saveReviewed(items,send)).map(r=>r.status),['created','created']);
+ assert.deepEqual((await saveReviewed(items,send)).map(r=>r.status),['duplicate','duplicate']);
+ assert.equal(appointments.length,2);
+ const logout=await run('?action=logout',cookie,{});
+ assert.match(logout.headers['Set-Cookie'],/Max-Age=0/);
+ assert.equal((await run('?action=create',logout.cookie,note)).status,401);
+});

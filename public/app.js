@@ -1,7 +1,9 @@
 import {cells,findTargets,extract,projection,identify,isMonth} from './grid.js';
 import {parseNote,fields,calendarUrl} from './events.js';
+import {saveReviewed} from './save.js';
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
+let saving=false,demo=false;
 let state={},source,points=[],sample,chosen=new Map(),worker,layout=null,mode='sheet',step='home',busy=false;
 const msg=t=>{$('message').textContent=t;if(t)$('message').scrollIntoView({block:'nearest'})};
 const fmt=d=>new Date(d+'T12:00:00+06:00').toLocaleDateString('bn-BD',{day:'numeric',month:'long',weekday:'short',timeZone:'Asia/Dhaka'});
@@ -14,7 +16,7 @@ async function api(op,data){
  const req=data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{};
  const res=await fetch('/api/khata?action='+op,{cache:'no-store',...req});
  if(!res.headers.get('content-type')?.includes('json'))throw Error('সার্ভার সাড়া দেয়নি।');
- const json=await res.json();if(!res.ok)throw Error(json.error||'সার্ভারে সমস্যা হয়েছে।');return json;
+ const json=await res.json();if(!res.ok)throw Object.assign(Error(json.error||'সার্ভারে সমস্যা হয়েছে।'),{status:res.status});return json;
 }
 const months='জানুয়ারি ফেব্রুয়ারি মার্চ এপ্রিল মে জুন জুলাই আগস্ট সেপ্টেম্বর অক্টোবর নভেম্বর ডিসেম্বর'.split(' ');
 const pageName=()=>!layout?'পুরো পাতা':isMonth(layout)?months[layout-1]+' ২০২৭':layout==='rows'?'A1 · মাস বাঁয়ে':'A1 · মাস ওপরে';
@@ -52,14 +54,47 @@ function help(){
 }
 $('account').onclick=help;
 $('signin').onclick=async()=>{
- if(step!=='home'&&!confirm('এই স্ক্যানটি বন্ধ করে এগোবেন?'))return;
- if(state.connected){await api('logout',{});location.reload()}else location.assign('/api/khata?action=login&layout='+layout);
+ if(saving)return;
+ if(state.connected){
+  if(step!=='home'&&!confirm('এই স্ক্যানটি বন্ধ করে এগোবেন?'))return;
+  await api('logout',{});location.reload();
+ }else connect();
 };
+const pending=()=>[...$('cards').children].filter(el=>!el.dataset.done);
+function connect(){
+ if(saving)return;
+ if(step==='review'&&!demo){
+  try{
+   sessionStorage.setItem('khata-resume',JSON.stringify({at:Date.now(),items:pending().map(el=>el.draft())}));
+  }catch{msg('ব্রাউজারে খসড়া রাখা যাচ্ছে না। আগে সাইন ইন করুন।');return}
+ }else if(step!=='home'&&!confirm('এই স্ক্যানটি বন্ধ করে এগোবেন?'))return;
+ location.assign('/api/khata?action=login&layout='+(layout||'auto'));
+}
+function updateBatch(){
+ const n=pending().length;
+ $('batch').hidden=!state.configured||demo||!$('cards').children.length;
+ $('saveAll').hidden=!n;
+ $('saveAll').disabled=saving||!!$('cards').querySelector('[data-busy=yes]');
+ $('saveAll').textContent=state.connected?(n===1?'Google Calendar-এ সেভ করুন':'সব সেভ করুন ('+n.toLocaleString('bn')+')'):'একসঙ্গে সেভ করতে Google-এ সাইন ইন করুন';
+}
+function restore(){
+ if(!params.has('auth'))return;
+ history.replaceState(null,'',initial?(isMonth(initial)?'/?month='+initial:'/?layout='+initial):'/');
+ try{
+  const data=JSON.parse(sessionStorage.getItem('khata-resume'));
+  sessionStorage.removeItem('khata-resume');
+  if(data?.at>Date.now()-600000&&data.items?.length){
+   data.items.forEach(addEvent);$('reviewTitle').textContent='ইভেন্ট মিলিয়ে নিন';
+   $('repick').hidden=true;show('review');
+  }
+ }catch{}
+ if(!state.connected)msg('Google সংযোগ হয়নি। মালিকের অ্যাকাউন্ট বেছে Calendar-এর অনুমতি দিন।');
+}
 const ready=api('status').then(data=>{
  state=data;$('account').querySelector('span').textContent=state.connected?'Google সংযুক্ত':state.configured?'Google-এ সাইন ইন':'সহায়তা';
  $('method').querySelector('[value=cloud]').hidden=!state.vision;
+ restore();updateBatch();
 }).catch(()=>{});
-if(params.get('auth')==='failed')msg('Google সংযোগ হয়নি। অনুমোদিত অ্যাকাউন্ট দিয়ে চেষ্টা করুন।');
 const newCanvas=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
 function resize(img,max){
  const factor=Math.min(1,max/Math.max(img.width,img.height));
@@ -79,7 +114,7 @@ $('file').onchange=$('camera').onchange=e=>{const f=e.target.files[0];if(f)load(
 $('demo').onclick=()=>load(isMonth(demoLayout)?'/months/demo'+demoLayout+'.jpg':'/sample-'+demoLayout+'.jpg');
 async function load(url){
  try{
-  show('loading');sample=null;chosen.clear();$('method').value='local';const img=new Image();
+  demo=url.startsWith('/');$('summary').textContent='';show('loading');sample=null;chosen.clear();$('method').value='local';const img=new Image();
   img.src=url;await img.decode();source=resize(img,mode==='one'?1300:3800);
   if(mode==='one'){addCrop($('chosen').value,source);await readSelected();return}
   detect(true);
@@ -226,7 +261,7 @@ async function readSelected(){
  }catch(e){openPick();msg((e.message||'ছবি পড়া যায়নি।')+' প্রয়োজনে “দেখে নিজে লিখুন” বাছুন।')}
  finally{busy=false;$('back').disabled=false;$('method').disabled=false;privacy()}
 };
-$('manual').onclick=()=>{chosen.clear();$('reviewTitle').textContent='নতুন ইভেন্ট';$('cards').replaceChildren();addEvent({date:mode==='one'?$('chosen').value:''});$('repick').hidden=true;show('review')};
+$('manual').onclick=()=>{demo=false;$('summary').textContent='';chosen.clear();$('reviewTitle').textContent='নতুন ইভেন্ট';$('cards').replaceChildren();addEvent({date:mode==='one'?$('chosen').value:''});$('repick').hidden=true;show('review')};
 $('another').onclick=()=>{const prev=$('cards').lastElementChild;addEvent({date:prev?.querySelector('.date').value});$('cards').lastElementChild.scrollIntoView()};
 $('repick').onclick=openPick;
 $('restart').onclick=()=>{if(!busy&&confirm('বর্তমান স্ক্যান ও অসংরক্ষিত লেখা সরাবেন?'))location.reload()};
@@ -235,26 +270,68 @@ function addEvent(item){
  q('strong').textContent=item.date?fmt(item.date):'ইভেন্ট';
  q('.date').onchange=()=>{if(q('.date').value)q('strong').textContent=fmt(q('.date').value)};
  if(item.src)q('.snippet').append(thumb(item.src));
+ q('.minutes').value=String(item.minutes||60);
  q('.title').value=item.title||'';q('.date').value=item.date||'';q('.time').value=item.time||'';
- const read=()=>fields({title:q('.title').value,date:q('.date').value,time:q('.time').value,minutes:q('.minutes').value});
- q('.remove').onclick=()=>el.remove();
- function reset(){out.replaceChildren();q('.duration').hidden=q('.minutes').disabled=!q('.time').value;sync.hidden=false;sync.textContent=state.connected?'Calendar-এর সঙ্গে মিলিয়ে নিন':'Google Calendar-এ খুলুন'}
+ el.draft=()=>({title:q('.title').value,date:q('.date').value,time:q('.time').value,minutes:q('.minutes').value});
+ const read=()=>fields(el.draft());
+ q('.remove').onclick=()=>{el.remove();updateBatch()};
+ function reset(){delete el.dataset.done;$('summary').textContent='';out.replaceChildren();q('.duration').hidden=q('.minutes').disabled=!q('.time').value;sync.hidden=false;sync.textContent=demo?'নমুনা · সেভ বন্ধ':state.connected?'আগের ইভেন্ট মিলিয়ে দেখুন':'Google Calendar-এ খুলুন';sync.disabled=demo;updateBatch()}
  el.oninput=reset;reset();
  async function act(op,prior={}){
-  if(el.dataset.busy==='yes')return;
+  if(saving||demo||el.dataset.busy==='yes')return;
   try{
    const e=read();
    if(!state.connected){window.open(calendarUrl(e),'_blank','noopener,noreferrer');out.textContent='Google Calendar-এ Save চাপুন।';return}
-   el.dataset.busy='yes';el.querySelectorAll('button,input,select').forEach(b=>b.disabled=true);out.textContent='অপেক্ষা করুন…';
+   el.dataset.busy='yes';updateBatch();el.querySelectorAll('button,input,select').forEach(b=>b.disabled=true);out.textContent='অপেক্ষা করুন…';
    const result=await api(op,{...e,id:prior.id,etag:prior.etag});sync.hidden=true;
    if(result.status==='review'){
     out.textContent='সেভ হবে • '+e.title+' · '+e.date+' · '+(e.time||'সারাদিন');
     const button=(label,fn)=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;out.append(b)};
     for(const i of result.matches)button('পরিবর্তন করুন — '+i.title+' ('+i.when+')',()=>act('update',i));
     button('নতুন ইভেন্ট সেভ করুন',()=>act('create'));
-   }else out.textContent=({created:'সেভ হয়েছে।',updated:'পরিবর্তন হয়েছে।',duplicate:'একই ইভেন্ট আগে থেকেই আছে।'})[result.status];
-  }catch(e){reset();out.textContent=e.message}
-  finally{el.dataset.busy='';el.querySelectorAll('button,input,select').forEach(b=>b.disabled=false);q('.minutes').disabled=!q('.time').value}
+   }else {el.dataset.done=result.status;out.textContent=({created:'সেভ হয়েছে।',updated:'পরিবর্তন হয়েছে।',duplicate:'একই ইভেন্ট আগে থেকেই আছে।'})[result.status]}
+  }catch(e){if(e.status===401)expired();reset();out.textContent=e.message}
+  finally{el.dataset.busy='';el.querySelectorAll('button,input,select').forEach(b=>b.disabled=false);q('.minutes').disabled=!q('.time').value;updateBatch()}
  }
- sync.onclick=()=>act('check');$('cards').append(el);
+ sync.onclick=()=>act('check');$('cards').append(el);updateBatch();
 }
+function expired(){
+ state.connected=state.vision=false;
+ $('account').querySelector('span').textContent='Google-এ সাইন ইন';
+ $('method').querySelector('[value=cloud]').hidden=true;
+ updateBatch();
+}
+$('saveAll').onclick=async()=>{
+ if(saving||demo||!state.configured||$('cards').querySelector('[data-busy=yes]'))return;
+ if(!state.connected)return connect();
+ const rows=pending();
+ if(!rows.length)return;
+ const report=$('summary'),bn=n=>n.toLocaleString('bn');
+ const lock=[...document.querySelectorAll('#review button,#cards input,#cards select,#restart,#account')].filter(el=>!el.disabled);
+ saving=true;lock.forEach(el=>el.disabled=true);
+ report.textContent='সেভ হচ্ছে…';
+ try{
+  const outcomes=await saveReviewed(rows.map(el=>el.draft()),note=>api('create',note),(i,result,total)=>{
+   const el=rows[i],output=el.querySelector('.result');
+   output.replaceChildren();
+   if(result.status==='failed'){
+    output.textContent=result.message||'সেভ হয়নি। আবার চেষ্টা করুন।';
+    if(result.expired)expired();
+   }else{
+    el.dataset.done=result.status;
+    output.textContent=result.status==='created'?'সেভ হয়েছে।':'আগেই আছে।';
+   }
+   report.textContent=bn(i+1)+' / '+bn(total);
+  });
+  const saved=outcomes.filter(r=>r.status==='created').length;
+  const duplicates=outcomes.filter(r=>r.status==='duplicate').length;
+  const left=pending().length;
+  report.textContent=[saved&&bn(saved)+'টি সেভ হয়েছে।',duplicates&&bn(duplicates)+'টি আগেই আছে।',left&&bn(left)+'টি বাকি।'].filter(Boolean).join(' ');
+ }catch(e){
+  report.textContent=e.message;
+  const el=rows[e.index];
+  if(el){el.querySelector('.result').textContent=e.message;el.querySelector('.title').focus()}
+ }finally{
+  saving=false;lock.forEach(el=>el.disabled=false);updateBatch();
+ }
+};

@@ -32,6 +32,12 @@ article{border-radius:16px}article .title{font-weight:600}
 .fields label{font-size:.88rem;color:#526b72}.fields input,.fields select{color:#17354a}
 .snippet img{display:block;margin:0 auto 8px}#restart{display:block;margin:10px auto}
 #cards{margin:10px 0}.cardhead button{min-height:34px}
+#batch{padding:10px 0;margin:10px 0}
+#saveAll{width:100%;font-size:1.08rem;min-height:51px}
+#summary:not(:empty){font-size:.95rem;color:#24495d;margin:0 0 9px}
+#cards article[data-done] .result{background:#e4f6ef;color:#075542}
+#cards article[data-done]{border-color:#92c9b5}
+#cards article[data-done] .sync{display:none}
 @media(max-width:680px){
  .bar,main{width:min(100% - 28px,470px)}.bar{height:55px}.brand{font-size:1.35rem;gap:7px}.brand img{width:30px;height:30px}.brand span{font-size:.86rem}
  main{padding:18px 0}

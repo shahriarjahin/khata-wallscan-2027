@@ -33,7 +33,9 @@
 <label><select id="method" aria-label="পদ্ধতি"><option value="local">বাংলা ও ইংরেজি</option><option value="cloud" hidden>Gemini • হাতের লেখা</option><option value="type">দেখে নিজে লিখুন</option></select></label>
 <p id="privacy"></p><div class="actions"><button id="back">পেছনে</button><button id="read" class="primary">লেখা পড়ুন</button></div></section>
 <section id="review" hidden><h1><span id="reviewTitle">ইভেন্ট</span></h1>
-<div id="cards"></div><div class="actions"><button id="another">＋ ইভেন্ট</button><button id="repick">ঘর বাছুন</button></div></section>
+<div id="cards"></div>
+<div id="batch" hidden><div id="summary" role="status" aria-live="polite"></div><button class="primary" id="saveAll">সব সেভ করুন</button></div>
+<div class="actions"><button id="another">＋ ইভেন্ট</button><button id="repick">ঘর বাছুন</button></div></section>
 <div id="message" role="status" aria-live="polite"></div>
 <button class="quiet" id="restart" hidden>নতুন স্ক্যান</button>
 
@@ -43,6 +45,7 @@
 <p>প্রিন্ট কপি · <a href="/Khata-2027-A4.pdf" target="_blank" rel="noopener">A4</a> · <a href="/Khata-2027-columns.pdf" target="_blank" rel="noopener">A1 মাস ওপরে</a> · <a href="/Khata-2027-rows.pdf" target="_blank" rel="noopener">A1 মাস বাঁয়ে</a></p>
 <p>ছবি ফোনেই পড়া হয়। হাতের লেখা মিলিয়ে নিন। সময় ঢাকা অনুযায়ী। সময় ফাঁকা রাখলে সারাদিনের ইভেন্ট হবে।</p>
 <p id="linkstatus"></p><button class="primary" hidden id="signin">Google সংযোগ</button>
+<p><a href="/privacy.html" target="_blank" rel="noopener">ডেটা ও গোপনীয়তা</a></p>
 </dialog>
 <template id="card"><article>
 <div class="cardhead"><strong></strong><button class="quiet remove">বাদ দিন</button></div><div class="snippet"></div>
