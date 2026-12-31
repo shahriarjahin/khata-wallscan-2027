@@ -53,19 +53,26 @@ $('one').onclick=()=>{
  $('tip').textContent=single?'তারিখ বেছে লেখার ছবি তুলুন।':'চার কোণা যেন ছবিতে থাকে।';
 };
 function help(){
- $('linkstatus').textContent=state.connected?state.email||'Google Calendar সংযুক্ত':state.configured?'Google Calendar-এ সেভ করতে সাইন ইন করুন।':'Google Calendar খুললে Save চাপুন।';
+ $('linkstatus').textContent=state.connected?'Google Calendar সংযুক্ত':state.configured?'Google Calendar-এ সেভ করতে সাইন ইন করুন।':'Google Calendar খুললে Save চাপুন।';
  $('signin').hidden=!state.configured||!navigator.onLine;$('signin').textContent=state.connected?'সাইন আউট':'Google-এ সাইন ইন';
  $('info').showModal();
 }
 $('tips').onclick=help;
 $('account').onclick=()=>state.configured&&!state.connected?connect():help();
 function accountLabel(){
- const btn=$('account'),label=state.connected?state.email||'Google সংযুক্ত':state.configured?'সাইন ইন':'Google সেটআপ';
- btn.title=label;
- const span=btn.querySelector('span'),at=label.lastIndexOf('@');
- if(at>0)span.replaceChildren(label.slice(0,at),document.createElement('wbr'),label.slice(at));
- else span.textContent=label;
- btn.classList.toggle('linked',!!state.connected);
+ const btn=$('account'),badge=btn.querySelector('b'),span=btn.querySelector('span');
+ const linked=state.connected&&navigator.onLine;
+ const label=!navigator.onLine?'অফলাইন':linked?'Google অ্যাকাউন্ট সংযুক্ত':state.configured?'সাইন ইন':'Google সেটআপ';
+ btn.title=label;btn.setAttribute('aria-label',label);
+ btn.classList.toggle('linked',!!linked);
+ span.textContent=linked?'':label;
+ badge.textContent=linked?state.initial||'G':'G';
+ if(linked&&state.picture){
+  const img=new Image();
+  img.alt='';img.referrerPolicy='no-referrer';
+  img.onerror=()=>img.remove();
+  img.src=state.picture;badge.append(img);
+ }
 }
 $('signin').onclick=async()=>{
  if(saving)return;
@@ -112,8 +119,7 @@ function network(){
  $('saveAll').disabled=off||saving||!!$('cards').querySelector('[data-busy=yes]');
  $('method').querySelector('[value=cloud]').hidden=off||!state.vision;
  if(off&&$('method').value==='cloud')$('method').value='hand';
- if(off)$('account').querySelector('span').textContent='অফলাইন';
- else accountLabel();
+ accountLabel();
  for(const b of document.querySelectorAll('.sync'))if(!saving&&!b.closest('article').dataset.busy){
   b.disabled=off||demo;
   if(!demo)b.textContent=off?'সেভ করতে ইন্টারনেট প্রয়োজন':state.connected?'আগের ইভেন্ট দেখুন':'Google Calendar-এ খুলুন';
@@ -121,7 +127,7 @@ function network(){
  privacy();
 }
 function getStatus(){return api('status').then(data=>{
- state=data;accountLabel();
+ state=data;
  $('method').querySelector('[value=cloud]').hidden=!state.vision;
  updateBatch();
 }).catch(()=>{}).finally(network)}
@@ -356,7 +362,7 @@ function addEvent(item){
 }
 function expired(){
  state.connected=state.vision=false;
- state.email=null;accountLabel();
+ state.picture=state.initial=null;accountLabel();
  $('method').querySelector('[value=cloud]').hidden=true;
  updateBatch();
 }

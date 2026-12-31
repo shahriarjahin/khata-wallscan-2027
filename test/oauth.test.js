@@ -17,7 +17,7 @@ test('OAuth callback, owner, origin, duplicates and logout with a simulated Cale
  let owner=false;
  t.mock.method(globalThis,'fetch',async(url,req)=>{
   if(url==='https://oauth2.googleapis.com/token')return Response.json({access_token:'dummy-token',expires_in:3600,scope:'openid email https://www.googleapis.com/auth/calendar.events.owned'});
-  if(url==='https://openidconnect.googleapis.com/v1/userinfo')return Response.json({email_verified:true,email:owner?email:'other@example.test'});
+  if(url==='https://openidconnect.googleapis.com/v1/userinfo')return Response.json({email_verified:true,given_name:'Sam',picture:'https://lh3.googleusercontent.com/a/avatar',email:owner?email:'other@example.test'});
   assert.ok(url.startsWith('https://www.googleapis.com/calendar/v3/calendars/primary/events'));
   assert.equal(req.headers.Authorization,'Bearer dummy-token');
   if(req.method==='GET')return Response.json({items:appointments});
@@ -29,6 +29,7 @@ test('OAuth callback, owner, origin, duplicates and logout with a simulated Cale
   const u=new URL(begin.headers.Location);
   assert.equal(u.searchParams.get('redirect_uri'),origin+'/api/khata');
   assert.ok(u.searchParams.get('scope').includes('calendar.events.owned'));
+  assert.ok(u.searchParams.get('scope').split(' ').includes('profile'));
   const state=u.searchParams.get('state');
   assert.ok(state);
   const bad=await run('?code=stub&state=bad',begin.cookie);
@@ -43,8 +44,11 @@ test('OAuth callback, owner, origin, duplicates and logout with a simulated Cale
  assert.ok(headers['Set-Cookie'].includes('HttpOnly'));
  assert.ok(headers['Set-Cookie'].includes('Secure'));
  assert.equal((await run('?action=status',cookie)).data.connected,true);
- assert.equal((await run('?action=status',cookie)).data.email,email);
- assert.equal((await run('?action=status')).data.email,null);
+ const status=(await run('?action=status',cookie)).data;
+ assert.equal(status.email,undefined);
+ assert.equal(status.picture,'https://lh3.googleusercontent.com/a/avatar');
+ assert.equal(status.initial,'S');
+ assert.equal((await run('?action=status')).data.picture,null);
  const note={date:'2027-05-12',title:'বাংলা নোট',time:'17:00'};
  assert.equal((await run('?action=create',cookie,note,'https://elsewhere.example')).status,403);
  assert.equal(appointments.length,0);

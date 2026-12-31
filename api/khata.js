@@ -14,6 +14,14 @@ function open(str){
  }catch{}
  return {};
 }
+function googlePhoto(value){
+ if(typeof value!=='string'||value.length>512)return null;
+ try{
+  const u=new URL(value);
+  if(u.protocol==='https:'&&/^lh[0-9]+\.googleusercontent\.com$/.test(u.hostname)&&!u.port&&!u.username&&!u.password)return u.href;
+ }catch{}
+ return null;
+}
 export default async function handler(req,res){
  const env=process.env,origin=(env.APP_ORIGIN||'https://calendar.jahin.tech').replace(/\/$/,'');
  const url=new URL(req.url,origin),q=url.searchParams,op=q.get('action'),redirect_uri=origin+'/api/khata';
@@ -24,13 +32,13 @@ export default async function handler(req,res){
  const c=open(req.headers.cookie?.match(/(?:^|; *)khata=([^;]+)/)?.[1]);
  const set=(v,secs)=>res.setHeader('Set-Cookie','khata='+(secs?seal({...v,exp:Date.now()+secs*1000}):'')+'; HttpOnly; Path=/api; SameSite=Lax; Max-Age='+secs+(origin.startsWith('https:')?'; Secure':''));
  const valid=configured&&!!c.token&&c.email===env.OWNER_EMAIL.toLowerCase().trim();
- if(req.method==='GET'&&op==='status')return reply(200,{configured,connected:valid,email:valid?c.email:null,vision:!!(valid&&env.GEMINI_API_KEY)});
+ if(req.method==='GET'&&op==='status')return reply(200,{configured,connected:valid,picture:valid?googlePhoto(c.picture):null,initial:valid?c.initial||"G":null,vision:!!(valid&&env.GEMINI_API_KEY)});
  if(!configured)return reply(503,{error:'সার্ভারে Google সেটআপ বাকি।'});
  if(req.method==='GET'&&op==='login'){
   const layout=/^(rows|columns|[1-9]|1[012])$/.test(q.get('layout'))?q.get('layout'):'auto';
   if(req.headers.host!==new URL(origin).host)return redirect(origin+'/api/khata?action=login&layout='+layout);
   const state=randomBytes(24).toString('hex');set({state,layout},600);
-  return redirect('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,redirect_uri,response_type:'code',scope:'openid email https://www.googleapis.com/auth/calendar.events.owned',state,prompt:'select_account'}));
+  return redirect('https://accounts.google.com/o/oauth2/v2/auth?'+new URLSearchParams({client_id:env.GOOGLE_CLIENT_ID,redirect_uri,response_type:'code',scope:'openid email profile https://www.googleapis.com/auth/calendar.events.owned',state,prompt:'select_account'}));
  }
  if(req.method==='GET'&&!op){
   const back='/?'+(c.layout==='auto'||!c.layout?'':(Number(c.layout)?'month=':'layout=')+c.layout+'&');
@@ -42,7 +50,7 @@ export default async function handler(req,res){
    if(!tok.access_token||!tok.scope?.split(' ').includes('https://www.googleapis.com/auth/calendar.events.owned'))throw Error();
    const user=await (await fetch('https://openidconnect.googleapis.com/v1/userinfo',{headers:{Authorization:'Bearer '+tok.access_token}})).json();
    if(!user.email_verified||user.email.toLowerCase()!==env.OWNER_EMAIL.trim().toLowerCase())throw Error();
-   set({token:tok.access_token,email:user.email.toLowerCase()},Math.min(3500,tok.expires_in-30));return redirect(back+'auth=ok');
+   set({token:tok.access_token,email:user.email.toLowerCase(),picture:googlePhoto(user.picture),initial:[...String(user.given_name||user.name||"G").trim()][0]?.toUpperCase()},Math.min(3500,tok.expires_in-30));return redirect(back+'auth=ok');
   }catch{return redirect(back+'auth=failed')}
  }
  if(req.method!=='POST'||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json'))return reply(403,{error:'অনুমতি নেই।'});
