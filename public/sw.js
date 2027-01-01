@@ -65,7 +65,7 @@ self.addEventListener('message',event=>{
    const ready=group=>all.filter(p=>files[p].group===group).every(p=>stored.has(new URL(key(p),location.origin).href));
    const core=await caches.open(shell);
    const cached=new Set((await core.keys()).map(r=>new URL(r.url).pathname));
-   port.postMessage({hand:ready('hand'),local:ready('local'),shell:app.every(p=>cached.has(p))});
+   port.postMessage({both:ready('both'),hand:ready('hand'),local:ready('local'),shell:app.every(p=>cached.has(p))});
   }catch{port.postMessage({error:true})}
  })());
 });

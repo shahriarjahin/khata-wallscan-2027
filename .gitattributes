@@ -4,3 +4,4 @@
 *.png binary
 *.jpg binary
 *.gz binary
+public/ort/* binary

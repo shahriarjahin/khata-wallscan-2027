@@ -30,7 +30,7 @@ for(const path of (await readdir('public',{recursive:true})).sort()){
  if(!/\.(js|css|html|webmanifest|svg|png|jpg|pdf|gz|mjs|wasm|json|onnx)$/.test(name)||['/river.png','/sw.js','/offline-list.js'].includes(name))continue;
  const bytes=await readFile('public/'+path);
  const digest=createHash('sha256').update(bytes).digest('base64');
- const group=name.startsWith('/trocr/')?'hand':name.startsWith('/ocr/')?'local':'shell';
+ const group=name.startsWith('/ort/')?'both':name.startsWith('/trocr/')?'hand':name.startsWith('/ocr/')?'local':'shell';
  files[name]={group,digest,size:bytes.length};
  if(group==='shell')hash.update(name).update(digest);
 }

@@ -118,7 +118,7 @@ function network(){
  $('signin').disabled=off||saving;
  $('saveAll').disabled=off||saving||!!$('cards').querySelector('[data-busy=yes]');
  $('method').querySelector('[value=cloud]').hidden=off||!state.vision;
- if(off&&$('method').value==='cloud')$('method').value='hand';
+ if(off&&$('method').value==='cloud')$('method').value='both';
  accountLabel();
  for(const b of document.querySelectorAll('.sync'))if(!saving&&!b.closest('article').dataset.busy){
   b.disabled=off||demo;
@@ -156,7 +156,7 @@ const autoKey='calendar.quickOCR';
 function pickOrRead(){
  let method;
  try{method=localStorage.getItem(autoKey)}catch{}
- const quick=!demo&&['hand','local'].includes(method);
+ const quick=!demo&&['both','hand','local'].includes(method);
  $('autoRead').checked=quick;
  if(quick){
   $('method').value=method;
@@ -166,7 +166,7 @@ function pickOrRead(){
 }
 async function load(url){
  try{
-  demo=url.startsWith('/');$('summary').textContent='';show('loading');sample=null;chosen.clear();$('method').value='hand';const img=new Image();
+  demo=url.startsWith('/');$('summary').textContent='';show('loading');sample=null;chosen.clear();$('method').value='both';const img=new Image();
   img.src=url;await img.decode();source=resize(img,mode==='one'?1300:3800);
   if(mode==='one'){addCrop($('chosen').value,source);pickOrRead();return}
   detect(true);
@@ -265,8 +265,8 @@ function renderCrops(){
 }
 $('back').onclick=()=>{show(mode==='one'?'home':'align');if(mode!=='one')draw()};
 function privacy(){
- $('quick').hidden=!['hand','local'].includes($('method').value)||demo;
- $('privacy').textContent=$('method').value==='cloud'?'বাছা ঘরের ছবি Gemini-তে যাবে।':$('method').value==='hand'?(stored('hand')?'TrOCR এই ডিভাইসে প্রস্তুত।':'প্রথমবার প্রায় ৯০ MB ডাউনলোড হবে। ছবি এই ডিভাইসেই থাকবে।'):'';
+ $('quick').hidden=!['both','hand','local'].includes($('method').value)||demo;
+ $('privacy').textContent=$('method').value==='both'?(stored('both')?'ফোনেই পড়া হবে।':'প্রথমবার প্রায় ১৬ MB। ছবি ফোনেই থাকবে।'):$('method').value==='cloud'?'বাছা ঘরের ছবি Gemini-তে যাবে।':$('method').value==='hand'?(stored('hand')?'TrOCR এই ডিভাইসে প্রস্তুত।':'প্রথমবার প্রায় ৯০ MB ডাউনলোড হবে। ছবি এই ডিভাইসেই থাকবে।'):'';
  $('read').disabled=busy||($('method').value==='cloud'&&!state.vision);
 }
 $('method').onchange=privacy;ready.then(privacy);
@@ -301,9 +301,23 @@ async function readSelected(){
  try{
   let results=[];
   if(method==='cloud')results=(await api('scan',{images:picks.map(x=>x.src.split(',')[1])})).items;
-  if(method==='hand')for(const [index,pick] of picks.entries()){
-   const status=t=>msg((index+1)+' / '+picks.length+' · '+t);status('TrOCR');
+  if(method==='both'||method==='hand')for(const [index,pick] of picks.entries()){
+   const status=t=>msg((index+1)+' / '+picks.length+' · '+t);status(method==='both'?'Orus':'TrOCR');
    const input=sample?smoothCrop(sample,cells(layout).find(c=>c.date===pick.date),projection(points,layout)):pick.src;
+   if(method==='both'){
+    let reading;
+    try{reading=await handwriting(input,status,true)}catch{}
+    let note=parseNote(reading?.text||'');
+    const uncertain=!note.title||reading.score<.8;
+    if(!note.title){
+     status('আরেকবার পড়ছি…');
+     try{
+      const alt=await localOCR(pick.src);
+      if(alt.title)note={...alt,time:note.time||alt.time};
+     }catch{}
+    }
+    results.push({index,...note,hand:true,check:uncertain});continue;
+   }
    const raw=await handwriting(input,status);
    results.push({index,...parseNote(raw),hand:true});
   }
@@ -318,7 +332,7 @@ async function readSelected(){
    for(const r of rows)addEvent({...p,...r});
   });
   if(!demo)try{
-   if($('autoRead').checked&&['hand','local'].includes(method))localStorage.setItem(autoKey,method);
+   if($('autoRead').checked&&['both','hand','local'].includes(method))localStorage.setItem(autoKey,method);
    else localStorage.removeItem(autoKey);
   }catch{}
   $('reviewTitle').textContent=mode==='sheet'?pageName():'ইভেন্ট';$('repick').hidden=false;show('review');
@@ -336,6 +350,11 @@ function addEvent(item){
  if(item.src)q('.snippet').append(thumb(item.src));
  q('.minutes').value=String(item.minutes||60);
  q('.title').value=item.title||'';q('.date').value=item.date||'';q('.time').value=item.time||'';
+ if(item.check){
+  const hint=document.createElement('small');
+  hint.textContent=item.title?'ছবির সঙ্গে মিলিয়ে নিন।':'লেখা স্পষ্ট নয়। ছবিটি দেখে নাম লিখুন।';
+  q('.snippet').append(hint);
+ }
  if(item.hand)attachSuggestions(q('.title'));
  el.draft=()=>({title:q('.title').value,date:q('.date').value,time:q('.time').value,minutes:q('.minutes').value});
  const read=()=>fields(el.draft());

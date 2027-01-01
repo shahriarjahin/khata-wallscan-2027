@@ -20,11 +20,11 @@ function message(action){
  });
 }
 function paint(){
- const complete=ready.shell&&ready.hand&&ready.local;
+ const complete=ready.both&&ready.shell&&ready.hand&&ready.local;
  button.classList.toggle('ready',!!complete);
  button.disabled=!!complete||installing||!navigator.onLine;
  button.textContent=complete?'অফলাইন স্ক্যান প্রস্তুত':installing?'ডাউনলোড হচ্ছে…':ready.hand?'বাংলা OCR ডাউনলোড':'অফলাইন স্ক্যান ডাউনলোড';
- if(!installing)status.textContent=complete?'':ready.hand?'TrOCR প্রস্তুত':navigator.onLine?'প্রায় ৯৯ MB':'ইন্টারনেট প্রয়োজন';
+ if(!installing)status.textContent=complete?'':ready.hand?'TrOCR প্রস্তুত':navigator.onLine?'প্রায় ১১৫ MB':'ইন্টারনেট প্রয়োজন';
  document.dispatchEvent(new Event('ocrstorage'));
 }
 export async function refreshOffline(){
@@ -37,7 +37,7 @@ button.onclick=async()=>{
  try{
   navigator.storage?.persist?.().catch(()=>{});
   ready=await message('prepare');
-  if(!ready.hand||!ready.local||!ready.shell)throw Error('incomplete');
+  if(!ready.both||!ready.hand||!ready.local||!ready.shell)throw Error('incomplete');
   installing=false;paint();
  }catch{
   installing=false;paint();status.textContent='সংযোগ ও স্টোরেজ দেখে আবার চেষ্টা করুন।';

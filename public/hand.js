@@ -1,6 +1,8 @@
-let worker,idle;
+let worker,idle,current;
 function release(){worker?.terminate();worker=null;clearTimeout(idle)}
-export async function handwriting(src,status){
+export async function handwriting(src,status,bilingual=false){
+ if(current!==bilingual)release();
+ current=bilingual;
  clearTimeout(idle);
  let input=src;
  if(typeof src==='string'){
@@ -19,14 +21,14 @@ export async function handwriting(src,status){
   };
   const renew=()=>{clearTimeout(timer);timer=setTimeout(fail,120000)};
   try{
-   worker??=new Worker(new URL('./hand-worker.js',import.meta.url),{type:'module'});
+   worker??=new Worker(new URL(bilingual?'./bilingual-worker.js':'./hand-worker.js',import.meta.url),{type:'module'});
    worker.onerror=worker.onmessageerror=fail;
    worker.onmessage=({data})=>{
     if(data.failed)return fail();
     if(data.progress){status(data.progress);renew();return}
-    clearTimeout(timer);idle=setTimeout(release,60000);resolve(data.text);
+    clearTimeout(timer);idle=setTimeout(release,60000);resolve(bilingual?data:data.text);
    };
-   renew();worker.postMessage(input,[input.data.buffer]);
+   renew();worker.postMessage(bilingual?{input,sheet:typeof src!=='string'}:input,[input.data.buffer]);
   }catch{fail()}
  });
 }
